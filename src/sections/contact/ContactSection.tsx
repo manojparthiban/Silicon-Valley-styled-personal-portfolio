@@ -178,7 +178,7 @@ const ContactSection = ({
 
       <div className="relative z-10 max-w-7xl mx-auto">
         <SectionHeader
-          index="06"
+          index="07"
           name="contact"
           title={
             <>

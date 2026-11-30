@@ -9,8 +9,9 @@ const sections = [
   { id: "about", label: "About", num: "02" },
   { id: "skills", label: "Skills", num: "03" },
   { id: "projects", label: "Projects", num: "04" },
-  { id: "blogs", label: "Blog", num: "05" },
-  { id: "contact", label: "Contact", num: "06" },
+  { id: "artifacts", label: "Artifacts", num: "05" },
+  { id: "blogs", label: "Blog", num: "06" },
+  { id: "contact", label: "Contact", num: "07" },
 ];
 
 /**

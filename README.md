@@ -24,6 +24,14 @@ public/
     blog/           article covers
     logos/          brand logos
   resume/           latest resume PDF
+  artifacts/        self-contained learning artifacts, one folder each
+    portfolio-bridge.js   shared: opens each artifact in the portfolio theme,
+                          adds the floating "Portfolio" back button
+    rap-hub/              SAP RAP Developer Knowledge Hub
+    joule-studio-exam-prep/
+    rap-cookbook/
+    fiori-playbook/
+    abap-sql-pp/          ABAP SQL for Production Planning
 
 src/
   main.tsx          app entry (theme, motion, analytics)
@@ -35,6 +43,11 @@ src/
     about/          AboutSection (bento, timeline, client tabs)
     skills/         SkillsSection, SkillOrbit (3D skill sphere)
     projects/       ProjectsSection, ProjectCard
+    artifacts/      ArtifactsSection, ArtifactCard, covers/ (one per artifact)
+                    Add an artifact: drop it in public/artifacts/<slug>/, put
+                    <script src="/artifacts/portfolio-bridge.js"></script> in its
+                    <head>, draw a cover in covers/, add an entry to the list
+                    in ArtifactsSection.tsx
     blog/           BlogSection, BlogCard
     contact/        ContactSection (form, flip card, footer)
   components/

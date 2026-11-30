@@ -3,6 +3,7 @@ import HeroSection from "@/sections/hero/HeroSection";
 import AboutSection from "@/sections/about/AboutSection";
 import SkillsSection from "@/sections/skills/SkillsSection";
 import ProjectsSection from "@/sections/projects/ProjectsSection";
+import ArtifactsSection from "@/sections/artifacts/ArtifactsSection";
 import BlogSection from "@/sections/blog/BlogSection";
 import ContactSection from "@/sections/contact/ContactSection";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
@@ -29,6 +30,10 @@ const Home = () => {
 
       <div id="projects">
         <ProjectsSection />
+      </div>
+
+      <div id="artifacts">
+        <ArtifactsSection />
       </div>
 
       <div id="blogs">

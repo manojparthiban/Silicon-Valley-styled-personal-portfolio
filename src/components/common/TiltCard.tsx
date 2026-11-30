@@ -7,6 +7,7 @@ interface TiltCardProps {
   max?: number;
   /** Render as an external link instead of a div */
   href?: string;
+  style?: React.CSSProperties;
   "aria-label"?: string;
 }
 

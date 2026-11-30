@@ -1,0 +1,788 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="description" content="From an empty VS Code window to a tile on the launchpad: a Fiori playbook for ABAP developers."><script src="/artifacts/portfolio-bridge.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fiori End-to-End Playbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: field-manual — sticky chapter rail on the left, one reading column; interactive panels (file explorer, backend tabs) break wider. */
+:root{
+  --bg:#F6F6F2; --surface:#FFFFFF; --sunk:#EEEEE8; --ink:#1C1E23; --muted:#5C6170; --line:#DCDCD4;
+  --accent:#B4530A; --hi:#FBE7D3;
+  --fe:#2F56B0; --be:#B4530A; --pf:#2B7A4B; --gh:#5D4B8E;
+  --code-bg:#1E2027; --code-ink:#E4E4E0; --code-c:#8C93A3; --code-k:#F3A866; --code-s:#A6D7A0;
+  --display:"Schibsted Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131519; --surface:#1B1E23; --sunk:#171A1E; --ink:#E6E7E9; --muted:#9BA0AC; --line:#2C3037;
+  --accent:#F08C4D; --hi:#3A2716; --fe:#89A9F2; --be:#F08C4D; --pf:#6FC896; --gh:#B6A6E8;
+  --code-bg:#0F1114; --code-ink:#E4E4E0; --code-c:#7D8494; --code-k:#F3A866; --code-s:#A6D7A0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131519; --surface:#1B1E23; --sunk:#171A1E; --ink:#E6E7E9; --muted:#9BA0AC; --line:#2C3037;
+  --accent:#F08C4D; --hi:#3A2716; --fe:#89A9F2; --be:#F08C4D; --pf:#6FC896; --gh:#B6A6E8;
+  --code-bg:#0F1114; --code-ink:#E4E4E0; --code-c:#7D8494; --code-k:#F3A866; --code-s:#A6D7A0; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16.5px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,54px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:19px;font-weight:600}
+h4{font-size:16px;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.84em;background:var(--sunk);border:1px solid var(--line);padding:0 4px;border-radius:4px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-l="fe"]{--lc:var(--fe)} [data-l="be"]{--lc:var(--be)} [data-l="pf"]{--lc:var(--pf)} [data-l="gh"]{--lc:var(--gh)}
+
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;padding-top:40px;display:grid;gap:2px;font-size:14.5px}
+.toc a{color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:7px;display:flex;gap:10px}
+.toc a span{font-family:var(--mono);font-size:12px;opacity:.7;padding-top:2px}
+.toc a:hover{color:var(--ink);background:var(--sunk)}
+.toc a.on{color:var(--ink);background:var(--surface);box-shadow:inset 2px 0 0 var(--accent)}
+main{min-width:0;display:grid;gap:64px}
+
+header.hero{padding-top:40px;display:grid;gap:18px}
+.hero .lede{font-size:19px;max-width:62ch;color:var(--muted)}
+.pipe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.pipe a{display:grid;gap:3px;padding:14px 14px 13px;text-decoration:none;color:var(--ink);border-right:1px solid var(--line);position:relative}
+.pipe a:last-child{border-right:none}
+.pipe a::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--lc)}
+.pipe a:hover{background:var(--sunk)}
+.pipe b{font-family:var(--display);font-size:16px}
+.pipe small{font-size:12.5px;color:var(--muted);line-height:1.35}
+.pipe .n{font-family:var(--mono);font-size:11.5px;color:var(--lc)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--lc)}
+
+section{display:grid;gap:20px;scroll-margin-top:24px}
+.sh{display:grid;gap:8px;max-width:70ch}
+.sh .num{font-family:var(--mono);font-size:13px;color:var(--accent)}
+.prose{display:grid;gap:12px;max-width:70ch}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:8px;align-content:start;min-width:0}
+.card.tag{border-top:3px solid var(--lc)}
+.card ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.callout{border-left:3px solid var(--accent);background:var(--hi);padding:12px 16px;border-radius:0 10px 10px 0;max-width:76ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.k{font-weight:700;white-space:nowrap}
+td.m{font-family:var(--mono);font-size:13.5px;white-space:nowrap}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 6px}
+
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.55;position:relative}
+pre .c{color:var(--code-c)} pre .k{color:var(--code-k)} pre .s{color:var(--code-s)}
+.codebox{position:relative;min-width:0}
+.copy{position:absolute;top:8px;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid #ffffff2a;background:#ffffff14;color:var(--code-ink);cursor:pointer}
+.copy:hover{background:#ffffff26}
+.codelabel{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:6px}
+
+ol.seq{list-style:none;margin:0;padding:0;counter-reset:q;display:grid;gap:0;max-width:78ch}
+ol.seq > li{counter-increment:q;position:relative;padding:0 0 18px 44px}
+ol.seq > li::before{content:counter(q);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:13px;font-weight:500;background:var(--surface);border:1.5px solid var(--lc,var(--accent))}
+ol.seq > li::after{content:"";position:absolute;left:14px;top:30px;bottom:2px;width:1.5px;background:var(--line)}
+ol.seq > li:last-child::after{display:none}
+ol.seq h4{margin-bottom:2px}
+.pill{display:inline-block;font-family:var(--mono);font-size:12px;padding:1px 7px;border-radius:5px;border:1px solid var(--line);background:var(--sunk);margin:2px 4px 0 0}
+
+/* chain diagram */
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px}
+.chain .b{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--lc);border-radius:8px;padding:8px 11px;display:grid;gap:1px;min-width:0}
+.chain .b b{font-size:14px}
+.chain .b small{font-family:var(--mono);font-size:11.5px;color:var(--muted);word-break:break-all}
+.chain .arr{align-self:center;color:var(--muted);font-family:var(--mono)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14.5px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabpanel{display:grid;gap:16px}
+
+/* explorer */
+.explorer{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);min-height:520px}
+.ftree{background:var(--sunk);border-right:1px solid var(--line);padding:10px 6px;font-family:var(--mono);font-size:13px;overflow:auto}
+.ftree .row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:none;background:none;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.ftree .row.dir{cursor:default;color:var(--muted)}
+.ftree .row:not(.dir):hover{background:var(--surface)}
+.ftree .row[aria-pressed="true"]{background:var(--hi)}
+.ftree .ico{width:14px;text-align:center;color:var(--muted)}
+.ftree .badge{font-family:var(--body);font-size:10.5px;padding:0 5px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:auto}
+.fdetail{padding:18px 20px;display:grid;gap:12px;align-content:start;min-width:0}
+.fdetail ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.fpath{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+/* trace lanes */
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.lane{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.lane h4{padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px;display:flex;gap:8px;align-items:center}
+.lane h4::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--lc)}
+.lane ul{list-style:none;margin:0;padding:10px 12px;display:grid;gap:6px;font-size:14px}
+.lane li code{font-size:12px}
+
+.checklist{display:grid;gap:6px;max-width:80ch}
+.checklist label{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+.checklist input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+.checklist label:has(input:checked){opacity:.6}
+.checklist label:has(input:checked) b{text-decoration:line-through}
+.progress{font-family:var(--mono);font-size:13px;color:var(--muted)}
+
+@media (max-width:1000px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .toc{position:static;padding-top:24px;display:flex;flex-wrap:wrap;gap:4px}
+  .toc a{background:var(--surface);border:1px solid var(--line)}
+}
+@media (max-width:820px){
+  .grid2,.grid3{grid-template-columns:minmax(0,1fr)}
+  .pipe{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pipe a:nth-child(3){border-right:none}
+  .pipe a:nth-child(-n+3){border-bottom:1px solid var(--line)}
+  .explorer{grid-template-columns:minmax(0,1fr)}
+  .ftree{border-right:none;border-bottom:1px solid var(--line);max-height:300px}
+  .lanes{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:460px){ .pipe{grid-template-columns:repeat(2,minmax(0,1fr))} .pipe a{border-right:1px solid var(--line)!important;border-bottom:1px solid var(--line)} }
+@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+
+/* long inline paths wrap on phones instead of widening the page */
+:not(pre)>code{overflow-wrap:anywhere}
+</style>
+
+<div class="shell">
+<nav class="toc" aria-label="Chapters" id="toc">
+  <a href="#setup"><span>01</span>Setup &amp; prerequisites</a>
+  <a href="#generate"><span>02</span>Generate the app</a>
+  <a href="#frontend"><span>03</span>Frontend essentials</a>
+  <a href="#files"><span>04</span>Project files</a>
+  <a href="#link"><span>05</span>How UI talks to ABAP</a>
+  <a href="#backend"><span>06</span>Backend options</a>
+  <a href="#deploy"><span>07</span>Deploy &amp; launchpad</a>
+  <a href="#github"><span>08</span>GitHub</a>
+  <a href="#btp"><span>09</span>Where BTP fits</a>
+  <a href="#checklist"><span>10</span>Checklist</a>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">For ABAP developers moving to the frontend</div>
+  <h1>Fiori End-to-End Playbook</h1>
+  <p class="lede">From an empty VS Code window to a tile on the launchpad. Examples follow one app: a Sales Order manager on S/4HANA, backend in RAP, names prefixed <code>ZMP_</code>, package <code>ZMP_2026</code>.</p>
+  <div class="pipe">
+    <a href="#setup" data-l="fe"><span class="n">01</span><b>Set up</b><small>Node, VS Code, Fiori tools</small></a>
+    <a href="#generate" data-l="fe"><span class="n">02</span><b>Generate</b><small>Template + OData service</small></a>
+    <a href="#frontend" data-l="fe"><span class="n">03</span><b>Build UI</b><small>Annotations, XML, extensions</small></a>
+    <a href="#backend" data-l="be"><span class="n">04</span><b>Wire backend</b><small>RAP, SEGW or CAP</small></a>
+    <a href="#deploy" data-l="pf"><span class="n">05</span><b>Deploy</b><small>ABAP repo or BTP</small></a>
+    <a href="#deploy" data-l="pf"><span class="n">06</span><b>Launch</b><small>Catalog, role, tile</small></a>
+  </div>
+  <div class="legend"><span data-l="fe">Frontend (VS Code)</span><span data-l="be">Backend (ADT / SAP GUI)</span><span data-l="pf">Platform &amp; deployment</span><span data-l="gh">Source control</span></div>
+</header>
+
+<!-- 01 SETUP -->
+<section id="setup">
+  <div class="sh"><span class="num">01</span><h2>Setup and prerequisites</h2>
+  <p class="muted">One-time setup on your laptop. Two things matter most: a supported Node.js and network reach to your S/4 system's HTTPS port.</p></div>
+
+  <div class="tbl scroll"><table>
+    <thead><tr><th>Install</th><th>Why</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td class="k">Node.js LTS</td><td>Runs the UI5 tooling, the local server and the generator. Use a current LTS release.</td><td class="m">node -v</td></tr>
+      <tr><td class="k">npm</td><td>Comes with Node. Installs project packages from <code>package.json</code>.</td><td class="m">npm -v</td></tr>
+      <tr><td class="k">Git</td><td>Version control for the frontend project.</td><td class="m">git --version</td></tr>
+      <tr><td class="k">VS Code</td><td>The editor. SAP Business Application Studio on BTP is the cloud alternative with the same tools preinstalled.</td><td class="m">code -v</td></tr>
+      <tr><td class="k">System access</td><td>An SAP user with developer rights, the system's HTTPS URL and client, and VPN if the system is on-premise.</td><td class="m">browser: /sap/bc/ui2/flp</td></tr>
+      <tr><td class="k">Optional</td><td>Cloud Foundry CLI and MBT (for BTP deploys), <code>@sap/cds-dk</code> (for CAP).</td><td class="m">cf -v · mbt -v</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid2">
+    <div class="card tag" data-l="fe">
+      <h3>VS Code extensions</h3>
+      <ul>
+        <li><b>SAP Fiori tools – Extension Pack</b>. Brings the Application Generator, Page Editor (Application Modeler), Guided Development, Service Modeler and the XML annotation language server.</li>
+        <li><b>UI5 Language Assistant</b>. Code completion and validation in XML views and manifest.</li>
+        <li><b>SAP CDS Language Support</b>. Only if you build CAP backends.</li>
+        <li><b>ESLint</b> and <b>GitLens</b>. Linting and Git history in the editor.</li>
+      </ul>
+      <p class="muted">Older setups also needed the Yeoman UI extension and a global <code>@sap/generator-fiori</code>. Current Fiori tools ship the generator themselves.</p>
+    </div>
+    <div class="card tag" data-l="fe">
+      <h3>npm packages the generator adds</h3>
+      <ul>
+        <li><code>@ui5/cli</code>: UI5 Tooling. Build (<code>ui5 build</code>) and serve.</li>
+        <li><code>@sap/ux-ui5-tooling</code>: the <code>fiori</code> command. <code>fiori run</code>, <code>fiori deploy</code>, <code>fiori add …</code>, plus the proxy, live reload and preview middlewares.</li>
+        <li><code>@sap-ux/ui5-middleware-fe-mockserver</code>: serves mock data from <code>localService</code>.</li>
+        <li><code>@sap-ux/eslint-plugin-fiori-tools</code>: Fiori-specific lint rules.</li>
+        <li>BTP only: <code>ui5-task-zipper</code> and an MTA descriptor for <code>mbt build</code>.</li>
+      </ul>
+      <p class="muted">These are dev dependencies. Nothing from node_modules ships to the server; only the built <code>dist</code> does.</p>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="prose">
+      <h3>First run in VS Code</h3>
+      <ol class="seq" data-l="fe">
+        <li><h4>Save your system</h4><p>Open the SAP Fiori sidebar, add the S/4 system under <b>SAP Systems</b>: URL, client, user. Credentials go into the OS keychain.</p></li>
+        <li><h4>Run the environment check</h4><p>Command palette → <b>Fiori: Open Environment Check</b>. It tests Node, extensions and connectivity to the system.</p></li>
+        <li><h4>Open the generator</h4><p>Command palette → <b>Fiori: Open Application Generator</b>.</p></li>
+      </ol>
+    </div>
+    <div class="codebox"><div class="codelabel">terminal: verify the toolchain</div>
+<pre><span class="c"># versions</span>
+node -v &amp;&amp; npm -v &amp;&amp; git --version
+
+<span class="c"># after generating, inside the project</span>
+npm install
+npm start            <span class="c"># live backend through the proxy</span>
+npm run start-mock   <span class="c"># offline, mock data</span></pre></div>
+  </div>
+</section>
+
+<!-- 02 GENERATE -->
+<section id="generate">
+  <div class="sh"><span class="num">02</span><h2>Generate the app and pick a template</h2>
+  <p class="muted">The first decision is between Fiori elements, where the UI is generated from annotations, and freestyle SAPUI5, where you write every view yourself.</p></div>
+
+  <div class="tbl scroll"><table>
+    <thead><tr><th>Template</th><th>Type</th><th>Use it for</th><th>OData</th></tr></thead>
+    <tbody>
+      <tr><td class="k">List Report Page</td><td>Fiori elements</td><td>Search, filter and maintain business objects. Opens an Object Page per row. The default choice for transactional apps.</td><td class="m">V4 / V2</td></tr>
+      <tr><td class="k">Worklist</td><td>Fiori elements</td><td>A list of items to process, without a big filter bar.</td><td class="m">V4 / V2</td></tr>
+      <tr><td class="k">Form Entry Object Page</td><td>Fiori elements</td><td>Create one object through a form, no list first.</td><td class="m">V4</td></tr>
+      <tr><td class="k">Analytical List Page</td><td>Fiori elements</td><td>Chart plus table with visual filters for analysis.</td><td class="m">V2 / V4</td></tr>
+      <tr><td class="k">Overview Page</td><td>Fiori elements</td><td>A dashboard of cards from one or more services.</td><td class="m">V2 / V4</td></tr>
+      <tr><td class="k">Custom Page (Flexible Programming Model)</td><td>Fiori elements</td><td>Your own XML page that still uses Fiori elements building blocks such as Table and FilterBar.</td><td class="m">V4</td></tr>
+      <tr><td class="k">Basic</td><td>Freestyle SAPUI5</td><td>Anything that does not fit a floorplan: games, wizards, special layouts. You own all the code.</td><td class="m">any / none</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="callout"><b>Rule of thumb:</b> RAP or CAP backend with draft → Fiori elements on OData V4. Existing SEGW service → OData V2 templates. Reach for freestyle only when the floorplans really cannot do it.</div>
+
+  <ol class="seq" data-l="fe">
+    <li><h4>Template</h4><p>Choose the floorplan above.</p></li>
+    <li><h4>Data source</h4><p>Connect to an SAP system (saved system), an OData service URL, a BTP destination, a local CAP project, or upload a <code>metadata.xml</code> to work offline.</p></li>
+    <li><h4>Service</h4><p>The generator lists the system's services from the Gateway catalog. Pick, for example, <code>ZMP_UI_SO_O4</code>.</p></li>
+    <li><h4>Entity selection</h4><p>Main entity (<code>SalesOrder</code>) and the navigation for the Object Page table (<code>_Item</code>). Optionally a table type: responsive, grid, analytical, tree.</p></li>
+    <li><h4>Project attributes</h4><p>Module name <code>zmp.salesorder</code>, title, namespace, minimum UI5 version, JavaScript or TypeScript, ESLint. You can add deployment and launchpad configuration here or later.</p></li>
+    <li><h4>Finish</h4><p>Files are written and <code>npm install</code> runs. Then <code>npm start</code> opens the app in a sandbox launchpad, data proxied from your system.</p></li>
+  </ol>
+</section>
+
+<!-- 03 FRONTEND -->
+<section id="frontend">
+  <div class="sh"><span class="num">03</span><h2>Frontend essentials for an ABAP developer</h2>
+  <p class="muted">You do not need to become a JavaScript specialist for Fiori elements. You do need these concepts, roughly in this order.</p></div>
+  <div class="grid3">
+    <div class="card"><h4>Component and manifest</h4><p>The app is a UI5 Component. <code>manifest.json</code> declares everything: models, routes, libraries. Think of it as the program's TADIR plus selection screen.</p></div>
+    <div class="card"><h4>Models and binding</h4><p>A model holds data (OData, JSON, resource). Controls bind to paths like <code>{SalesOrderID}</code>. Change the model and the UI updates.</p></div>
+    <div class="card"><h4>OData V2 vs V4 model</h4><p>V4 batches by default, uses <code>PATCH</code>, and supports draft natively. V2 is the classic SEGW world with <code>read()</code> and <code>submitChanges()</code>.</p></div>
+    <div class="card"><h4>Annotations</h4><p>Fiori elements reads <code>UI.LineItem</code>, <code>UI.SelectionFields</code>, <code>UI.HeaderInfo</code>, <code>UI.Facets</code>. In RAP these live in a metadata extension.</p></div>
+    <div class="card"><h4>XML views and controllers</h4><p>Freestyle and custom extensions use XML views for layout and JS/TS controllers for logic. Controls come from <code>sap.m</code>, <code>sap.f</code>, <code>sap.ui.table</code>.</p></div>
+    <div class="card"><h4>Routing</h4><p>Routes map URL hashes to targets. In Fiori elements the generator writes them: list page → object page → sub-object page.</p></div>
+    <div class="card"><h4>Extensions</h4><p>Controller extensions, custom columns, sections and actions add code to Fiori elements without leaving the floorplan. The Page Editor generates the stubs.</p></div>
+    <div class="card"><h4>i18n</h4><p>All UI text in <code>i18n.properties</code>. Like text elements and OTR in ABAP.</p></div>
+    <div class="card"><h4>Debugging</h4><p>Browser dev tools Network tab for <code>$batch</code> calls. <b>Ctrl+Alt+Shift+S</b> for UI5 diagnostics, <b>Ctrl+Alt+Shift+P</b> for the support assistant.</p></div>
+  </div>
+  <div class="codebox"><div class="codelabel">webapp/ext/controller/ListReportExt.controller.js: a typical controller extension</div>
+<pre><span class="k">sap.ui.define</span>([<span class="s">"sap/ui/core/mvc/ControllerExtension"</span>, <span class="s">"sap/m/MessageToast"</span>],
+  <span class="k">function</span> (ControllerExtension, MessageToast) {
+    <span class="s">"use strict"</span>;
+    <span class="k">return</span> ControllerExtension.extend(<span class="s">"zmp.salesorder.ext.controller.ListReportExt"</span>, {
+      <span class="c">// called by a custom toolbar action declared in manifest.json</span>
+      onReleaseSelected: <span class="k">function</span> () {
+        <span class="k">const</span> aCtx = <span class="k">this</span>.base.getExtensionAPI().getSelectedContexts();
+        MessageToast.show(aCtx.length + <span class="s">" orders selected"</span>);
+      }
+    });
+  });</pre></div>
+</section>
+
+<!-- 04 FILES -->
+<section id="files">
+  <div class="sh"><span class="num">04</span><h2>Every generated file, explained</h2>
+  <p class="muted">Pick a project type, then click a file. Files marked “on add” appear only when you add that feature.</p></div>
+  <div class="tabs" role="tablist" id="ftabs">
+    <button role="tab" data-set="fe" aria-selected="true">Fiori elements (V4)</button>
+    <button role="tab" data-set="fs" aria-selected="false">Freestyle SAPUI5</button>
+    <button role="tab" data-set="btp" aria-selected="false">+ BTP deployment</button>
+  </div>
+  <div class="explorer">
+    <div class="ftree" id="ftree"></div>
+    <div class="fdetail" id="fdetail" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 05 LINK -->
+<section id="link">
+  <div class="sh"><span class="num">05</span><h2>How the frontend talks to ABAP</h2>
+  <p class="muted">There is no RFC and no direct link. The only contract between the two is an OData service over HTTPS. The app is a set of static files; all data comes through that service.</p></div>
+  <div class="lanes">
+    <div class="lane" data-l="fe"><h4>Browser</h4><ul><li>Launchpad <code>/sap/bc/ui2/flp</code></li><li>Tile → intent <code>#ZMPSalesOrder-manage</code></li><li>UI5 runtime + your Component</li></ul></div>
+    <div class="lane" data-l="pf"><h4>ICF / Gateway</h4><ul><li>App files <code>/sap/bc/ui5_ui5/sap/zmp_so_app</code></li><li>V2 <code>/sap/opu/odata/sap/…</code></li><li>V4 <code>/sap/opu/odata4/sap/…</code></li><li>CSRF, logon, S_SERVICE</li></ul></div>
+    <div class="lane" data-l="be"><h4>Service runtime</h4><ul><li>SEGW: MPC_EXT + DPC_EXT</li><li>RAP: service binding → definition → projection → BDEF</li><li>DCL access control</li></ul></div>
+    <div class="lane" data-l="be"><h4>Database</h4><ul><li>CDS view entities on HANA</li><li>Your tables <code>ZMP_SO_HDR</code>, <code>ZMP_SO_ITM</code></li><li>Draft tables in RAP</li></ul></div>
+  </div>
+  <h3>What happens when a user opens the app</h3>
+  <ol class="seq">
+    <li data-l="fe"><h4>Intent resolution</h4><p>The launchpad looks up the target mapping for semantic object + action and finds the component id <code>zmp.salesorder</code> and its URL.</p></li>
+    <li data-l="fe"><h4>App load</h4><p>The browser downloads <code>Component-preload.js</code> and <code>manifest.json</code> from the BSP application in the UI5 ABAP repository.</p></li>
+    <li data-l="fe"><h4>Model creation</h4><p>UI5 reads <code>sap.app.dataSources.mainService.uri</code> from the manifest and creates the OData model on that URL.</p></li>
+    <li data-l="be"><h4>$metadata</h4><p>The model requests <code>$metadata</code>. The backend returns entity types plus annotations: from the metadata extension in RAP, or from MPC_EXT / a local annotation file in SEGW.</p></li>
+    <li data-l="fe"><h4>Rendering</h4><p>Fiori elements builds the filter bar and table from the annotations. No data yet.</p></li>
+    <li data-l="be"><h4>Read</h4><p>User clicks Go. A <code>$batch</code> POST carries <code>GET SalesOrder?$filter=…&amp;$top=30&amp;$count=true</code>. SEGW runs <code>SALESORDERSET_GET_ENTITYSET</code> in DPC_EXT; RAP turns it into SQL on the CDS projection.</p></li>
+    <li data-l="be"><h4>Write</h4><p>The model fetched a CSRF token first. Create, update and actions go as POST/PATCH in a changeset. RAP runs validations, determinations and the save sequence; SEGW calls <code>CREATE_ENTITY</code> or <code>UPDATE_ENTITY</code>.</p></li>
+    <li data-l="pf"><h4>Authorization</h4><p>Start authorization for the service (S_SERVICE), CDS access control (DCL), and authority checks in your behavior or DPC code.</p></li>
+  </ol>
+  <div class="callout">In S/4HANA the Gateway hub is normally <b>embedded</b>: frontend and backend components run in the same system and the system alias is <code>LOCAL</code>. A separate hub system (front-end server) connects to the backend through a trusted RFC.</div>
+</section>
+
+<!-- 06 BACKEND -->
+<section id="backend">
+  <div class="sh"><span class="num">06</span><h2>Backend options</h2>
+  <p class="muted">Four ways to provide the OData service. On S/4HANA 2025, new development should default to RAP.</p></div>
+  <div class="tabs" role="tablist" id="btabs">
+    <button role="tab" data-b="rap" aria-selected="true">RAP (V4 / V2)</button>
+    <button role="tab" data-b="segw" aria-selected="false">SEGW Gateway project (V2)</button>
+    <button role="tab" data-b="cds" aria-selected="false">CDS @OData.publish</button>
+    <button role="tab" data-b="cap" aria-selected="false">CAP on BTP</button>
+  </div>
+  <div class="tabpanel" id="bpanel"></div>
+
+  <h3>Comparison</h3>
+  <div class="tbl scroll"><table>
+    <thead><tr><th></th><th>RAP</th><th>SEGW</th><th>CDS publish</th><th>CAP</th></tr></thead>
+    <tbody>
+      <tr><td class="k">OData</td><td>V4 and V2</td><td>V2</td><td>V2</td><td>V4 (V2 via adapter)</td></tr>
+      <tr><td class="k">Draft</td><td>Built in</td><td>Do it yourself</td><td>Legacy BOPF only</td><td>Built in</td></tr>
+      <tr><td class="k">Where code runs</td><td>ABAP stack</td><td>ABAP stack</td><td>ABAP stack</td><td>BTP (Node or Java)</td></tr>
+      <tr><td class="k">Clean core / ABAP Cloud</td><td>Yes</td><td>No</td><td>No</td><td>Side-by-side</td></tr>
+      <tr><td class="k">Effort for CRUD</td><td>Low (managed)</td><td>High (code every method)</td><td>Low, read-only</td><td>Low</td></tr>
+      <tr><td class="k">Choose when</td><td>Any new app on S/4</td><td>Maintaining existing services or ECC</td><td>Never for new work</td><td>Extension outside the core, multi-system apps</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">A fifth source: standard released APIs such as <code>API_SALES_ORDER_SRV</code>. They carry no UI annotations, so you would add them in a local annotation file. They suit integration more than UI.</p>
+</section>
+
+<!-- 07 DEPLOY -->
+<section id="deploy">
+  <div class="sh"><span class="num">07</span><h2>Deploy and put it on the launchpad</h2>
+  <p class="muted">“BSP application” and “UI5 ABAP repository” are the same thing. The repository stores each app as a BSP application, which is what you see in SE80. Here are all the hosting options.</p></div>
+  <div class="tbl scroll"><table>
+    <thead><tr><th>Option</th><th>How</th><th>Launchpad</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td class="k">UI5 ABAP repository (BSP)</td><td><code>npm run deploy</code> with <code>ui5-deploy.yaml</code>. Creates or updates the BSP app in your package and transport.</td><td>S/4 on-prem launchpad</td><td>The standard for S/4HANA on-premise and private cloud</td></tr>
+      <tr><td class="k">Manual upload</td><td>Report <code>/UI5/UI5_REPOSITORY_LOAD</code> with a zip of <code>dist</code>.</td><td>S/4 launchpad</td><td>When the system blocks HTTP deploy from laptops</td></tr>
+      <tr><td class="k">BTP HTML5 repository</td><td><code>npm run build:mta</code> then <code>cf deploy</code>. Served by the managed app router.</td><td>SAP Build Work Zone</td><td>Cloud launchpad, side-by-side apps, multi-system users</td></tr>
+      <tr><td class="k">ABAP environment / S/4 Public</td><td><code>fiori deploy</code> to the cloud ABAP repository, then an IAM app and business catalog in ADT.</td><td>Cloud launchpad of that system</td><td>ABAP Cloud development</td></tr>
+      <tr><td class="k">Plain web page</td><td>Serve <code>dist</code> and <code>index.html</code> from any web server.</td><td>None</td><td>Demos only. No launchpad services, you handle login</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grid2">
+    <div class="codebox"><div class="codelabel">ui5-deploy.yaml: created by “fiori add deploy-config”</div>
+<pre><span class="k">builder</span>:
+  <span class="k">customTasks</span>:
+    - <span class="k">name</span>: deploy-to-abap
+      <span class="k">afterTask</span>: generateCachebusterInfo
+      <span class="k">configuration</span>:
+        <span class="k">target</span>:
+          <span class="k">url</span>: <span class="s">https://s4h.example.local:44300</span>
+          <span class="k">client</span>: <span class="s">"100"</span>
+        <span class="k">app</span>:
+          <span class="k">name</span>: ZMP_SO_APP      <span class="c"># BSP name, max 15 chars</span>
+          <span class="k">description</span>: Sales Order Manager
+          <span class="k">package</span>: ZMP_2026
+          <span class="k">transport</span>: S4DK900123
+        <span class="k">exclude</span>: [<span class="s">/test/</span>]</pre></div>
+    <div class="prose">
+      <h3>Before the first deploy</h3>
+      <ul>
+        <li>SICF service <code>/sap/opu/odata/UI5/ABAP_REPOSITORY_SRV</code> must be active.</li>
+        <li>Your user needs S_DEVELOP for the package and a modifiable transport.</li>
+        <li>After deploy, the app lives at <code>/sap/bc/ui5_ui5/sap/zmp_so_app</code>. The app index is recalculated automatically; if not, run <code>/UI5/APP_INDEX_CALCULATE</code>.</li>
+        <li><code>npm run deploy-test</code> does a dry run without writing.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Launchpad on S/4HANA on-premise</h3>
+  <ol class="seq" data-l="pf">
+    <li><h4>Add the inbound to the manifest</h4><p><code>fiori add flp-config</code> writes <code>crossNavigation.inbounds</code>: semantic object <code>ZMPSalesOrder</code>, action <code>manage</code>, tile title.</p></li>
+    <li><h4>Technical catalog: target mapping and tile</h4><p>In <b>Launchpad App Manager</b> (<code>/UI2/FLPAM</code>) create the tile and target mapping: semantic object + action → SAPUI5 Fiori app, component id <code>zmp.salesorder</code>, ICF path of the BSP. Older systems use the Launchpad Designer (<code>/UI2/FLPD_CUST</code>).</p></li>
+    <li><h4>Business catalog</h4><p>In <b>Launchpad Content Manager</b> (<code>/UI2/FLPCM_CUST</code>) create a business catalog that references the tile and target mapping.</p></li>
+    <li><h4>Space and page</h4><p>Fiori apps <b>Manage Launchpad Spaces</b> and <b>Manage Launchpad Pages</b>: put the tile on a page in a space.</p></li>
+    <li><h4>PFCG role</h4><p>Add the business catalog, the space, and the OData service (gives S_SERVICE). Add any backend authorization objects your service checks.</p></li>
+    <li><h4>Assign and test</h4><p>Assign the role, open the launchpad. If the tile does not show, run <code>/UI2/INVALIDATE_GLOBAL_CACHES</code> and clear the browser cache.</p></li>
+  </ol>
+</section>
+
+<!-- 08 GITHUB -->
+<section id="github">
+  <div class="sh"><span class="num">08</span><h2>GitHub in the workflow</h2>
+  <p class="muted">Transports version your ABAP. Git versions your frontend: history, branches, reviews, and automation. The two meet at deploy, where a Git commit becomes a transport.</p></div>
+  <div class="grid3">
+    <div class="card tag" data-l="gh"><h4>Version control</h4><p>Every change to manifest, annotations and controllers is diffable. Roll back a broken UI in seconds instead of re-deploying from memory.</p></div>
+    <div class="card tag" data-l="gh"><h4>Team flow</h4><p>Feature branch per change (<code>feature/so-release-action</code>), pull request, review, merge to <code>main</code>. Branch protection stops direct pushes.</p></div>
+    <div class="card tag" data-l="gh"><h4>CI/CD</h4><p>GitHub Actions run lint, tests and build on every PR. A deploy job pushes to dev or BTP. On-prem targets need a self-hosted runner inside your network.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="codebox"><div class="codelabel">first push</div>
+<pre>git init
+git add .
+git commit -m <span class="s">"Generate Sales Order list report"</span>
+git branch -M main
+git remote add origin git@github.com:&lt;org&gt;/zmp-salesorder.git
+git push -u origin main
+
+<span class="c"># .gitignore from the generator already excludes</span>
+<span class="c"># node_modules/  dist/  archive.zip</span></pre></div>
+    <div class="codebox"><div class="codelabel">.github/workflows/ci.yml</div>
+<pre><span class="k">name</span>: ci
+<span class="k">on</span>: [pull_request]
+<span class="k">jobs</span>:
+  <span class="k">build</span>:
+    <span class="k">runs-on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v4
+      - <span class="k">uses</span>: actions/setup-node@v4
+        <span class="k">with</span>: { <span class="k">node-version</span>: 20 }
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm run lint
+      - <span class="k">run</span>: npm run build</pre></div>
+  </div>
+  <div class="callout">For the ABAP side, <b>abapGit</b> serializes RAP and SEGW objects into a Git repo, and <b>gCTS</b> links transports to Git on S/4HANA. Never commit system passwords: keep them in GitHub secrets and pass them to the deploy step as environment variables.</div>
+</section>
+
+<!-- 09 BTP -->
+<section id="btp">
+  <div class="sh"><span class="num">09</span><h2>Where BTP fits</h2>
+  <p class="muted">You can build and run a Fiori app without BTP. BTP adds a cloud IDE, cloud hosting, a cloud launchpad and a secure tunnel to on-premise.</p></div>
+  <div class="chain">
+    <div class="b" data-l="fe"><b>Browser</b><small>user</small></div><span class="arr">→</span>
+    <div class="b" data-l="pf"><b>Build Work Zone</b><small>cloud launchpad</small></div><span class="arr">→</span>
+    <div class="b" data-l="pf"><b>Managed app router</b><small>xs-app.json, XSUAA login</small></div><span class="arr">→</span>
+    <div class="b" data-l="pf"><b>HTML5 repository</b><small>your static app</small></div>
+  </div>
+  <div class="chain">
+    <div class="b" data-l="pf"><b>App router</b><small>route /sap → destination</small></div><span class="arr">→</span>
+    <div class="b" data-l="pf"><b>Destination</b><small>S4H_ONPREM</small></div><span class="arr">→</span>
+    <div class="b" data-l="pf"><b>Cloud Connector</b><small>inside your network</small></div><span class="arr">→</span>
+    <div class="b" data-l="be"><b>S/4 OData</b><small>/sap/opu/odata4/…</small></div>
+  </div>
+  <div class="tbl scroll"><table>
+    <thead><tr><th>BTP service</th><th>What you use it for</th></tr></thead>
+    <tbody>
+      <tr><td class="k">SAP Business Application Studio</td><td>Browser IDE with a “SAP Fiori” dev space. Same Fiori tools as VS Code, no local install.</td></tr>
+      <tr><td class="k">Destination service</td><td>Stores backend URL and auth. Both BAS and deployed apps call the backend through it.</td></tr>
+      <tr><td class="k">Cloud Connector</td><td>Installed on-premise. Opens a reverse tunnel so BTP can reach your S/4 without exposing it to the internet.</td></tr>
+      <tr><td class="k">HTML5 Application Repository</td><td>Hosts the built app files.</td></tr>
+      <tr><td class="k">SAP Build Work Zone</td><td>The cloud launchpad. Can show apps from BTP and from several backends in one place.</td></tr>
+      <tr><td class="k">XSUAA / SAP Cloud Identity</td><td>Login and role collections for apps hosted on BTP.</td></tr>
+      <tr><td class="k">ABAP environment</td><td>RAP in the cloud with ABAP Cloud rules, for side-by-side extensions.</td></tr>
+      <tr><td class="k">CAP runtime (Cloud Foundry)</td><td>Hosts CAP backends in Node.js or Java.</td></tr>
+      <tr><td class="k">Continuous Integration and Delivery</td><td>SAP's managed pipeline, an alternative to GitHub Actions for BTP deploys.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 10 CHECKLIST -->
+<section id="checklist">
+  <div class="sh"><span class="num">10</span><h2>End-to-end checklist</h2>
+  <p class="muted">Tick as you go. Progress stays in this browser only.</p></div>
+  <div class="progress" id="prog"></div>
+  <div class="checklist" id="cl"></div>
+</section>
+</main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ---------- files ---------- */
+const FILES = [
+  {p:"package.json", s:["fe","fs","btp"], what:"Node project definition. Names the project, lists dev dependencies and defines the npm scripts you run every day.",
+   inside:["<b>devDependencies</b>: @ui5/cli, @sap/ux-ui5-tooling, mock server, ESLint plugin","<b>scripts.start</b>: fiori run against the live backend","<b>scripts.start-mock / start-local</b>: mock data, or local UI5 sources","<b>scripts.build</b>: ui5 build into dist/","<b>scripts.deploy / deploy-test / undeploy</b>: ABAP repository deployment"],
+   code:`"scripts": {
+  "start": "fiori run --open \\"test/flp.html#app-preview\\"",
+  "start-mock": "fiori run --config ./ui5-mock.yaml --open \\"test/flp.html#app-preview\\"",
+  "build": "ui5 build --config=ui5.yaml --clean-dest --dest dist",
+  "deploy": "npm run build && fiori deploy --config ui5-deploy.yaml",
+  "deploy-test": "npm run build && fiori deploy --config ui5-deploy.yaml --testMode true"
+}`, note:"Script names and the preview URL differ slightly between generator versions; older projects open test/flpSandbox.html."},
+  {p:"ui5.yaml", s:["fe","fs","btp"], what:"UI5 Tooling configuration for local development. Its main job is the proxy: the browser calls localhost, and the middleware forwards /sap to your S/4 system, which avoids CORS problems.",
+   inside:["<b>metadata.name</b>: the app id","<b>fiori-tools-proxy</b>: backend URL, client, and where UI5 libraries come from","<b>fiori-tools-appreload</b>: live reload on save","<b>fiori-tools-preview</b>: the sandbox launchpad for testing"],
+   code:`specVersion: "3.1"
+metadata:
+  name: zmp.salesorder
+type: application
+server:
+  customMiddleware:
+    - name: fiori-tools-proxy
+      afterMiddleware: compression
+      configuration:
+        backend:
+          - path: /sap
+            url: https://s4h.example.local:44300
+            client: "100"
+        ui5:
+          path: [/resources, /test-resources]
+          url: https://ui5.sap.com
+    - name: fiori-tools-appreload
+      afterMiddleware: compression`},
+  {p:"ui5-mock.yaml", s:["fe","fs","btp"], what:"Same as ui5.yaml, plus the mock server middleware. Lets you work with no VPN, using webapp/localService.",
+   inside:["<b>sap-fe-mockserver</b>: maps the service URL to the local metadata.xml and JSON files","Generated mock rows if no JSON is present"]},
+  {p:"ui5-local.yaml", s:["fe","fs"], what:"Variant that loads UI5 libraries from local node_modules instead of the CDN. Useful offline or to pin a UI5 version.", inside:["<b>framework</b>: SAPUI5 version and libraries"]},
+  {p:"ui5-deploy.yaml", s:["fe","fs"], badge:"on add", what:"Build plus deploy task for the ABAP repository. Created when you add deployment config in the generator or run fiori add deploy-config.",
+   inside:["<b>target</b>: system URL and client","<b>app.name</b>: the BSP application name","<b>app.package / transport</b>: where it lands in your landscape","<b>exclude</b>: test files kept out of the deployment"]},
+  {p:"eslint.config.mjs", s:["fe","fs","btp"], what:"Lint rules, including SAP's Fiori tools plugin. Flags deprecated APIs and synchronous calls. Older projects have .eslintrc instead.", inside:["Run with npm run lint"]},
+  {p:".gitignore", s:["fe","fs","btp"], what:"Keeps node_modules, dist and archive.zip out of Git.", inside:[]},
+  {p:"README.md", s:["fe","fs","btp"], what:"Generation summary: template, service, UI5 version and how to start the app. Keep it up to date for the next developer.", inside:[]},
+  {p:".appGenInfo.json", s:["fe","fs","btp"], what:"Machine-readable record of the generator answers. Used by Fiori tools; you never edit it.", inside:[]},
+  {p:"webapp/manifest.json", s:["fe","fs","btp"], what:"The app descriptor. The single most important file: it tells UI5 and the launchpad what the app is, which service it uses, which libraries it needs and how it navigates.",
+   inside:["<b>sap.app</b>: id, title, version, <b>dataSources</b> (service URI, OData version, local metadata), <b>crossNavigation.inbounds</b> (semantic object + action for the launchpad)","<b>sap.ui</b>: technology, device types, icons","<b>sap.ui5</b>: minUI5Version, libraries, <b>models</b> (default model bound to mainService, i18n model), <b>routing</b> routes and targets, <b>extends</b> for controller extensions","<b>sap.fiori</b>: registrationIds and app type","<b>sap.cloud</b>: only for BTP hosting"],
+   code:`{
+  "sap.app": {
+    "id": "zmp.salesorder",
+    "type": "application",
+    "dataSources": {
+      "mainService": {
+        "uri": "/sap/opu/odata4/sap/zmp_ui_so_o4/srvd/sap/zmp_ui_so/0001/",
+        "type": "OData",
+        "settings": { "odataVersion": "4.0",
+                      "localUri": "localService/mainService/metadata.xml" }
+      }
+    },
+    "crossNavigation": { "inbounds": { "ZMPSalesOrder-manage": {
+      "semanticObject": "ZMPSalesOrder", "action": "manage",
+      "title": "{{appTitle}}", "signature": { "parameters": {} } } } }
+  },
+  "sap.ui5": {
+    "dependencies": { "minUI5Version": "1.120.0",
+                      "libs": { "sap.m": {}, "sap.fe.templates": {} } },
+    "models": {
+      "": { "dataSource": "mainService",
+            "settings": { "operationMode": "Server", "autoExpandSelect": true } },
+      "i18n": { "type": "sap.ui.model.resource.ResourceModel",
+                "settings": { "bundleName": "zmp.salesorder.i18n.i18n" } }
+    },
+    "routing": { "targets": { "SalesOrderList": {
+      "type": "Component", "name": "sap.fe.templates.ListReport",
+      "options": { "settings": { "contextPath": "/SalesOrder" } } } } }
+  }
+}`},
+  {p:"webapp/Component.js", s:["fe","fs","btp"], what:"The app's entry class. The launchpad instantiates it. For Fiori elements it only extends sap.fe.core.AppComponent and points at the manifest; for freestyle it also starts the router.",
+   inside:["<b>metadata.manifest: \"json\"</b>: load the descriptor","<b>init()</b> (freestyle): call parent init, set device model, initialize router"],
+   code:`sap.ui.define(["sap/fe/core/AppComponent"], function (AppComponent) {
+  "use strict";
+  return AppComponent.extend("zmp.salesorder.Component", {
+    metadata: { manifest: "json" }
+  });
+});`},
+  {p:"webapp/index.html", s:["fe","fs","btp"], what:"Standalone start page that bootstraps UI5 and loads the component. Used when running outside a launchpad. The launchpad ignores it.", inside:["<b>sap-ui-bootstrap</b> script tag with resource roots, theme, async loading","<b>ComponentSupport</b> to render the component"]},
+  {p:"webapp/i18n/i18n.properties", s:["fe","fs","btp"], what:"All UI texts as key=value. Add i18n_de.properties etc. for translations.", inside:["appTitle, appDescription and any custom labels"], code:`appTitle=Sales Orders
+appDescription=Manage sales orders`},
+  {p:"webapp/annotations/annotation.xml", s:["fe"], what:"Local UI annotations layered on top of the backend's. Fiori elements merges both. Prefer backend annotations (RAP metadata extension) and use this file for UI-only tweaks or services you cannot change.",
+   inside:["UI.LineItem, UI.SelectionFields, UI.HeaderInfo, UI.Facets, UI.FieldGroup","Common.ValueList for value helps","Edited with the XML annotation language server or the Page Editor"]},
+  {p:"webapp/localService/mainService/metadata.xml", s:["fe","fs","btp"], what:"A copy of the service $metadata taken at generation time. Used by the mock server and by Fiori tools for code completion. Refresh it when the backend changes.", inside:[]},
+  {p:"webapp/localService/mainService/data/SalesOrder.json", s:["fe","fs"], badge:"optional", what:"Mock rows for the mock server, one file per entity set. Lets you demo and test with no backend.", inside:[]},
+  {p:"webapp/ext/controller/ListReportExt.controller.js", s:["fe"], badge:"on add", what:"Controller extension for the List Report. Created by the Page Editor or Guided Development when you add a custom action, column or lifecycle hook.", inside:["Registered in manifest under sap.ui5.extends.extensions","Use this.base.getExtensionAPI() for supported APIs"]},
+  {p:"webapp/ext/fragment/CustomSection.fragment.xml", s:["fe"], badge:"on add", what:"XML fragment for a custom section, column or filter that Fiori elements renders inside its floorplan.", inside:[]},
+  {p:"webapp/view/Main.view.xml", s:["fs"], what:"Freestyle UI layout in XML. Controls, bindings and event handler names.", inside:["Bindings like {path:'/SalesOrder'}","Event handlers such as press=\".onSave\""], code:`<mvc:View controllerName="zmp.salesorder.controller.Main"
+  xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m">
+  <Page title="{i18n>appTitle}">
+    <Table items="{/SalesOrder}">
+      <columns><Column><Text text="Order"/></Column></columns>
+      <items><ColumnListItem>
+        <Text text="{SalesOrderID}"/>
+      </ColumnListItem></items>
+    </Table>
+  </Page>
+</mvc:View>`},
+  {p:"webapp/controller/Main.controller.js", s:["fs"], what:"Logic for the view: event handlers, model calls, navigation.", inside:["onInit, onBeforeRendering, onAfterRendering lifecycle","Handlers named in the view"]},
+  {p:"webapp/model/models.js", s:["fs"], what:"Helper that creates the device model (phone, tablet, desktop) used for responsive behavior.", inside:[]},
+  {p:"webapp/css/style.css", s:["fs"], what:"Custom styles. Keep it small; theme parameters and standard controls should do most of the work.", inside:[]},
+  {p:"webapp/test/flp.html", s:["fe","fs","btp"], what:"Sandbox launchpad page used by npm start. Lets you test intents and navigation locally. Older projects call it flpSandbox.html.", inside:[]},
+  {p:"webapp/test/integration/opaTests.qunit.html", s:["fe","fs"], what:"Entry for OPA5 integration tests: journeys and page objects that click through the app automatically.", inside:["integration/pages and journeys folders","Unit tests in test/unit for freestyle"]},
+  {p:"xs-app.json", s:["btp"], badge:"BTP", what:"Routing rules for the managed app router. Sends /sap/... to the backend destination and everything else to the HTML5 repository.",
+   inside:["<b>authenticationMethod</b>: route (XSUAA login)","<b>routes</b>: source regex, destination name, csrfProtection"],
+   code:`{
+  "authenticationMethod": "route",
+  "routes": [
+    { "source": "^/sap/(.*)$", "target": "/sap/$1",
+      "destination": "S4H_ONPREM", "authenticationType": "xsuaa", "csrfProtection": false },
+    { "source": "^(.*)$", "target": "$1",
+      "service": "html5-apps-repo-rt", "authenticationType": "xsuaa" }
+  ]
+}`},
+  {p:"xs-security.json", s:["btp"], badge:"BTP", what:"XSUAA definition: scopes and role templates for the app on BTP.", inside:[]},
+  {p:"mta.yaml", s:["btp"], badge:"BTP", what:"Multi-target application descriptor. Lists the app module, the HTML5 repository host, destination and XSUAA service instances. mbt build turns it into an .mtar, cf deploy ships it.", inside:["modules: the UI app and the content deployer","resources: html5-apps-repo, destination, xsuaa"]}
+];
+
+let fset = "fe", fsel = "webapp/manifest.json";
+function buildTree(){
+  const list = FILES.filter(f => f.s.includes(fset));
+  const root = {};
+  list.forEach(f => { let n = root; const parts = f.p.split("/"); parts.forEach((part,i) => { n[part] = n[part] || (i===parts.length-1 ? {__f:f} : {}); n = n[part]; }); });
+  const out = [];
+  (function walk(node, depth){
+    const keys = Object.keys(node).filter(k=>k!=="__f").sort((a,b)=>{ const da=!node[a].__f, db=!node[b].__f; return da===db ? a.localeCompare(b) : (da?-1:1); });
+    keys.forEach(k => { const v=node[k]; const pad=`style="padding-left:${8+depth*16}px"`;
+      if(v.__f){ out.push(`<button class="row" ${pad} data-p="${v.__f.p}" aria-pressed="${v.__f.p===fsel}"><span class="ico">·</span>${esc(k)}${v.__f.badge?`<span class="badge">${v.__f.badge}</span>`:""}</button>`); }
+      else { out.push(`<div class="row dir" ${pad}><span class="ico">▾</span>${esc(k)}/</div>`); walk(v, depth+1); }
+    });
+  })(root, 0);
+  $("#ftree").innerHTML = `<div class="row dir"><span class="ico">▾</span>zmp.salesorder/</div>` + out.join("");
+  if(!list.find(f=>f.p===fsel)) fsel = "webapp/manifest.json";
+  showFile(fsel);
+}
+function showFile(p){
+  fsel = p; const f = FILES.find(x=>x.p===p);
+  document.querySelectorAll("#ftree .row[data-p]").forEach(r => r.setAttribute("aria-pressed", r.dataset.p===p));
+  $("#fdetail").innerHTML = `<div class="fpath">${esc(f.p)}</div><h3>${esc(f.p.split("/").pop())}</h3><p>${f.what}</p>
+    ${f.inside.length?`<div><div class="eyebrow" style="margin-bottom:4px">What goes inside</div><ul>${f.inside.map(i=>`<li>${i}</li>`).join("")}</ul></div>`:""}
+    ${f.code?`<div class="codebox"><pre>${esc(f.code)}</pre></div>`:""}
+    ${f.note?`<p class="muted">${f.note}</p>`:""}`;
+  addCopy($("#fdetail"));
+}
+$("#ftree").addEventListener("click", e => { const r=e.target.closest(".row[data-p]"); if(r) showFile(r.dataset.p); });
+$("#ftabs").addEventListener("click", e => { const b=e.target.closest("button"); if(!b) return; fset=b.dataset.set;
+  document.querySelectorAll("#ftabs button").forEach(x=>x.setAttribute("aria-selected", x===b)); buildTree(); });
+
+/* ---------- backend ---------- */
+const BE = {
+  rap:{intro:"The RESTful ABAP Programming Model. You describe data with CDS and behavior with a behavior definition; the framework provides OData, CRUD, draft, locking and ETags. All objects are created in ADT (Eclipse).",
+    chain:[["Database table","ZMP_SO_HDR"],["Interface view (root)","ZMP_R_SALESORDER"],["Projection view","ZMP_C_SALESORDER"],["Metadata extension","ZMP_C_SALESORDER (.ddlx)"],["Behavior definition","ZMP_R_SALESORDER (managed, draft)"],["Behavior pool","ZBP_MP_R_SALESORDER"],["Service definition","ZMP_UI_SO"],["Service binding","ZMP_UI_SO_O4 (OData V4 – UI)"]],
+    rows:[["CDS view entity","Data model and associations (_Item). Root entity marks the business object."],["Projection + projection BDEF","The service-specific slice: which fields and operations this app exposes."],["Metadata extension","@UI annotations: lineItem, selectionField, facet, headerInfo. This is what Fiori elements renders."],["Behavior definition","create, update, delete, draft, actions, validations, determinations, feature control, locking."],["Behavior implementation","ABAP handler classes: FOR VALIDATE, FOR DETERMINE, FOR MODIFY (actions), GET_INSTANCE_FEATURES, saver for unmanaged."],["Access control (DCL)","Row-level authorization on the CDS view."],["Service binding","Chooses OData V4 or V2, UI or Web API. Publish it, then use the preview to test."]],
+    code:`managed implementation in class zbp_mp_r_salesorder unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZMP_R_SALESORDER alias SalesOrder
+persistent table zmp_so_hdr
+draft table zmp_so_hdr_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+{
+  create; update; delete;
+  association _Item { create; with draft; }
+  action releaseOrder result [1] $self;
+  validation validateCustomer on save { create; field CustomerID; }
+  determination setStatusNew on modify { create; }
+}`,
+    label:"behavior definition (excerpt)", foot:"Publishing: in S/4HANA on-premise the Publish button on the service binding registers the service locally. If it is not available, publish the service group in /IWFND/V4_ADMIN."},
+  segw:{intro:"The classic Gateway Service Builder. You model entity types in SEGW, generate runtime classes, and write ABAP for every operation. Still everywhere in ECC and older S/4 systems. (The classes you asked about are MPC and DPC: Model Provider Class and Data Provider Class.)",
+    chain:[["SEGW project","ZMP_SO"],["Data model","entity types, sets, associations"],["Generate runtime",""],["Model provider","ZCL_ZMP_SO_MPC → _MPC_EXT"],["Data provider","ZCL_ZMP_SO_DPC → _DPC_EXT"],["Registered","ZMP_SO_MDL / ZMP_SO_SRV"],["Activate","/IWFND/MAINT_SERVICE"]],
+    rows:[["MPC","Generated model provider. Builds $metadata from your SEGW model. Regenerated each time; never edit."],["MPC_EXT","Your subclass. Redefine DEFINE, call super, then add annotations, mark media entities, change properties."],["DPC","Generated data provider with empty CRUD methods per entity set. Regenerated; never edit."],["DPC_EXT","Your subclass. Redefine <ENTITYSET>_GET_ENTITYSET, _GET_ENTITY, _CREATE_ENTITY, _UPDATE_ENTITY, _DELETE_ENTITY."],["Interface methods in DPC_EXT","/IWBEP/IF_MGW_APPL_SRV_RUNTIME~CREATE_DEEP_ENTITY (header + items), ~GET_EXPANDED_ENTITYSET ($expand), ~EXECUTE_ACTION (function imports), ~CHANGESET_BEGIN / END (batch LUW), ~GET_STREAM / CREATE_STREAM (files)."],["Useful T-codes","/IWFND/GW_CLIENT test, /IWFND/ERROR_LOG and /IWBEP/ERROR_LOG errors, /IWFND/CACHE_CLEANUP and /IWBEP/CACHE_CLEANUP after model changes."]],
+    code:`METHOD salesorderset_get_entityset.
+  " $filter, $top, $skip arrive in the tech request context
+  DATA(lt_filter) = io_tech_request_context->get_filter( )->get_filter_select_options( ).
+  DATA(lv_top)    = is_paging-top.
+
+  SELECT so_id, customer_id, net_amount, currency
+    FROM zmp_so_hdr
+    ORDER BY so_id
+    INTO CORRESPONDING FIELDS OF TABLE @et_entityset
+    UP TO @lv_top ROWS.
+
+  IF io_tech_request_context->has_inlinecount( ) = abap_true.
+    es_response_context-inlinecount = lines( et_entityset ).
+  ENDIF.
+ENDMETHOD.`,
+    label:"ZCL_ZMP_SO_DPC_EXT (sketch)", foot:"Service URL after activation: /sap/opu/odata/sap/ZMP_SO_SRV/. SEGW can also map entity sets to CDS views (Referenced Data Source) to avoid hand-written reads."},
+  cds:{intro:"Adding @OData.publish: true to a DDIC-based CDS view generated a V2 service automatically (SADL). Transactional behavior needed BOPF. It is superseded by RAP and should not be used for new apps, but you will meet it in S/4 systems from 1610 to 1909.",
+    chain:[["CDS view","ZMP_I_SO (DDIC-based)"],["Annotation","@OData.publish: true"],["Generated service","ZMP_I_SO_CDS"],["Activate","/IWFND/MAINT_SERVICE"]],
+    rows:[["When you see it","Read-only analytical or list apps built around 2016 to 2019."],["Transactional variant","@ObjectModel.transactionalProcessingEnabled with a generated BOPF object."],["Migration path","Rebuild as a RAP business object with a service binding."]],
+    code:`@AbapCatalog.sqlViewName: 'ZMPISO'
+@OData.publish: true
+define view ZMP_I_SO as select from zmp_so_hdr {
+  key so_id       as SalesOrderID,
+      customer_id as CustomerID,
+      net_amount  as NetAmount
+}`, label:"legacy pattern", foot:""},
+  cap:{intro:"The Cloud Application Programming Model runs on BTP in Node.js or Java. It suits side-by-side extensions that should not live inside S/4, or apps that combine several systems. The Fiori app sits in the CAP project's app/ folder.",
+    chain:[["db/schema.cds","entities"],["srv/service.cds","projections + @UI"],["srv/service.js","handlers"],["Remote service","S/4 API via destination"],["MTA","deploy to Cloud Foundry"]],
+    rows:[["db/","Data model, deployed to SAP HANA Cloud."],["srv/","Service definitions and event handlers (before, on, after)."],["app/","One or more Fiori apps generated against the local CAP service."],["Remote S/4 data","Import an S/4 API (EDMX) with cds import and call it through a destination and Cloud Connector."]],
+    code:`using { zmp.so as db } from '../db/schema';
+
+service SalesOrderService {
+  @odata.draft.enabled
+  entity SalesOrder as projection on db.SalesOrder;
+  action releaseOrder(ID : UUID) returns SalesOrder;
+}`, label:"srv/service.cds", foot:""}
+};
+function showBe(k){
+  const b = BE[k];
+  document.querySelectorAll("#btabs button").forEach(x=>x.setAttribute("aria-selected", x.dataset.b===k));
+  $("#bpanel").innerHTML = `<p style="max-width:74ch">${b.intro}</p>
+    <div class="chain">${b.chain.map((c,i)=>`${i?'<span class="arr">→</span>':''}<div class="b" data-l="be"><b>${esc(c[0])}</b>${c[1]?`<small>${esc(c[1])}</small>`:""}</div>`).join("")}</div>
+    <div class="grid2"><div class="tbl scroll"><table><tbody>${b.rows.map(r=>`<tr><td class="k">${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table></div>
+    <div class="codebox"><div class="codelabel">${esc(b.label)}</div><pre>${esc(b.code)}</pre></div></div>
+    ${b.foot?`<p class="muted">${b.foot}</p>`:""}`;
+  addCopy($("#bpanel"));
+}
+$("#btabs").addEventListener("click", e => { const b=e.target.closest("button"); if(b) showBe(b.dataset.b); });
+
+/* ---------- checklist ---------- */
+const CL = [
+  ["Install Node LTS, Git, VS Code and the Fiori tools extension pack","Run the environment check."],
+  ["Save the S/4 system in the SAP Systems panel","URL, client, user; test the connection."],
+  ["Build the backend","RAP: tables, CDS, BDEF, behavior pool, service definition, binding. Or SEGW: model, generate, DPC_EXT."],
+  ["Publish and test the service","Service binding preview or /IWFND/GW_CLIENT."],
+  ["Generate the app","Template, service, main entity, project attributes."],
+  ["Shape the UI","Annotations first, extensions only where needed. Test with npm start and npm run start-mock."],
+  ["Push to GitHub","Feature branch, pull request, CI green."],
+  ["Add deploy config","Package ZMP_2026, transport, BSP name."],
+  ["Deploy","npm run deploy-test, then npm run deploy."],
+  ["Launchpad content","Target mapping and tile, business catalog, space and page."],
+  ["PFCG role","Catalog, space, OData service authorization, backend auth objects."],
+  ["Test as an end user and release the transport","Use a user with only the business role."]
+];
+let done = {};
+try{ done = JSON.parse(localStorage.getItem("fiori-playbook-cl")||"{}"); }catch(e){}
+function renderCl(){
+  $("#cl").innerHTML = CL.map((c,i)=>`<label for="cl${i}"><input type="checkbox" id="cl${i}" data-i="${i}" ${done[i]?"checked":""}><span><b>${esc(c[0])}</b><br><span class="muted">${esc(c[1])}</span></span></label>`).join("");
+  $("#prog").textContent = `${Object.values(done).filter(Boolean).length} of ${CL.length} done`;
+}
+$("#cl").addEventListener("change", e => { const i=e.target.dataset.i; done[i]=e.target.checked; try{localStorage.setItem("fiori-playbook-cl",JSON.stringify(done));}catch(err){} $("#prog").textContent = `${Object.values(done).filter(Boolean).length} of ${CL.length} done`; });
+
+/* ---------- copy buttons ---------- */
+function addCopy(scope){
+  scope.querySelectorAll(".codebox").forEach(box => {
+    if(box.querySelector(".copy")) return;
+    const pre = box.querySelector("pre"); const btn = document.createElement("button");
+    btn.className="copy"; btn.type="button"; btn.textContent="Copy";
+    btn.addEventListener("click", () => {
+      const t = pre.innerText;
+      const done = () => { btn.textContent="Copied"; setTimeout(()=>btn.textContent="Copy",1400); };
+      try{ navigator.clipboard.writeText(t).then(done, () => sel(pre)); }catch(e){ sel(pre); }
+    });
+    box.style.position="relative"; pre.parentNode.insertBefore(btn, pre); btn.style.top = (pre.offsetTop+8)+"px";
+  });
+}
+function sel(el){ const r=document.createRange(); r.selectNodeContents(el); const s=getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+/* ---------- toc highlight ---------- */
+const secs = [...document.querySelectorAll("main section")];
+const links = [...document.querySelectorAll("#toc a")];
+if("IntersectionObserver" in window){
+  const io = new IntersectionObserver(es => { es.forEach(e => { if(e.isIntersecting){ links.forEach(a => a.classList.toggle("on", a.getAttribute("href")==="#"+e.target.id)); } }); }, {rootMargin:"-30% 0px -60% 0px"});
+  secs.forEach(s => io.observe(s));
+}
+
+buildTree(); showBe("rap"); renderCl(); addCopy(document);
+</script>
+
+</body></html>

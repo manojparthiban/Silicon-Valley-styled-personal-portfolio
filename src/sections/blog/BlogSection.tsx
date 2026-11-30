@@ -43,7 +43,7 @@ const BlogSection = React.memo(() => (
 
     <div className="relative z-10 max-w-7xl mx-auto">
       <SectionHeader
-        index="05"
+        index="06"
         name="blog"
         title={
           <>

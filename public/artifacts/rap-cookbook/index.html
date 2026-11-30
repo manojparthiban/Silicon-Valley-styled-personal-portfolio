@@ -1,0 +1,1979 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"><meta name="description" content="Recipes for building a managed, draft-enabled RAP business object on S/4HANA, served as OData V4 to Fiori elements."><script src="/artifacts/portfolio-bridge.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SAP RAP Cookbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: test-kitchen manual — sticky menu bar, one wide column; recipe index is a list + recipe card pair. */
+:root{
+  --bg:#EEF1F4; --surface:#FFFFFF; --sunk:#E4E8ED; --ink:#121821; --muted:#566173; --line:#D2D8E0;
+  --accent:#E39A12; --accent-ink:#8B5300; --hi:#FFF1D6;
+  --db:#2F7A68; --bo:#4651B5; --proj:#9C4583; --svc:#1C7AA0;
+  --ok:#2F7A68; --warn:#B76E00; --bad:#B23A3A;
+  --code-bg:#11161D; --code-ink:#DCE3EC; --code-c:#7A8698; --code-k:#F2B23A; --code-s:#9BD58F; --code-a:#8FB7F0;
+  --display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --body:"Public Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F141A; --surface:#171D25; --sunk:#131820; --ink:#E5E9EF; --muted:#98A3B3; --line:#29313C;
+  --accent:#F2B23A; --accent-ink:#F2B23A; --hi:#33270F;
+  --db:#6FC2AE; --bo:#9AA3F2; --proj:#D892C3; --svc:#6BC0E0; --ok:#6FC2AE; --warn:#F2B23A; --bad:#EE8A8A;
+  --code-bg:#0B0F14; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F141A; --surface:#171D25; --sunk:#131820; --ink:#E5E9EF; --muted:#98A3B3; --line:#29313C;
+  --accent:#F2B23A; --accent-ink:#F2B23A; --hi:#33270F;
+  --db:#6FC2AE; --bo:#9AA3F2; --proj:#D892C3; --svc:#6BC0E0; --ok:#6FC2AE; --warn:#F2B23A; --bad:#EE8A8A;
+  --code-bg:#0B0F14; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 80px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:72px}
+h1,h2,h3,h4{font-family:var(--display);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(40px,7vw,80px);font-weight:900;font-stretch:118%;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,38px);font-weight:800;font-stretch:112%}
+h3{font-size:21px;font-weight:700;font-stretch:105%}
+h4{font-size:16px;font-weight:700}
+p{margin:0}
+code{font-family:var(--mono);font-size:.84em;background:var(--sunk);border:1px solid var(--line);padding:0 4px;border-radius:4px;word-break:break-word}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-l="db"]{--lc:var(--db)} [data-l="bo"]{--lc:var(--bo)} [data-l="proj"]{--lc:var(--proj)} [data-l="svc"]{--lc:var(--svc)}
+
+/* hero */
+header.hero{padding-top:44px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:36px;align-items:end}
+.hero .lede{font-size:18.5px;max-width:58ch;color:var(--muted);margin-top:16px}
+.hero .kicker{display:inline-flex;gap:10px;align-items:center;font-family:var(--mono);font-size:13px;color:var(--accent-ink);margin-bottom:14px}
+.hero .kicker::before{content:"";width:28px;height:3px;background:var(--accent)}
+.menucard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:grid;gap:10px}
+.menucard ol{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.menucard li a{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);color:var(--ink);text-decoration:none}
+.menucard li:last-child a{border-bottom:none}
+.menucard li a span:last-child{font-family:var(--mono);font-size:12.5px;color:var(--muted);white-space:nowrap}
+.menucard li a:hover span:first-child{color:var(--accent-ink)}
+
+/* sticky nav */
+nav.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:var(--bg);border-bottom:1px solid var(--line);margin-top:-40px}
+.barrow{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:8px}
+.barrow::-webkit-scrollbar{display:none}
+.barrow a{flex:none;padding:6px 13px;border-radius:999px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14.5px;white-space:nowrap}
+.barrow a:hover{color:var(--ink)}
+.barrow a.on{background:var(--ink);color:var(--bg)}
+
+section{display:grid;gap:22px;scroll-margin-top:64px}
+.sh{display:grid;gap:8px;max-width:72ch}
+.sh .num{font-family:var(--mono);font-size:13px;color:var(--accent-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:8px;align-content:start;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.scroll{overflow-x:auto}
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:700;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.k{font-weight:700}
+td.m{font-family:var(--mono);font-size:13px}
+.callout{border-left:3px solid var(--accent);background:var(--hi);padding:12px 16px;border-radius:0 10px 10px 0;max-width:80ch}
+
+/* code */
+.codebox{position:relative;min-width:0;display:grid;gap:6px}
+.codelabel{font-family:var(--mono);font-size:12px;color:var(--muted)}
+pre{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.55;tab-size:2}
+pre .c{color:var(--code-c);font-style:italic} pre .k{color:var(--code-k)} pre .s{color:var(--code-s)} pre .a{color:var(--code-a)}
+.copy{position:absolute;right:8px;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid #ffffff2a;background:#ffffff14;color:var(--code-ink);cursor:pointer}
+.copy:hover{background:#ffffff26}
+
+/* kitchen */
+.kitchen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.stack{display:grid;gap:6px}
+.layer{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lc);border-radius:10px;padding:10px 14px;cursor:pointer}
+.layer:hover{border-color:var(--lc)}
+.layer[aria-pressed="true"]{background:var(--hi);border-color:var(--lc)}
+.layer .ix{font-family:var(--mono);font-size:12px;color:var(--lc);font-weight:600}
+.layer b{display:block;font-size:15.5px}
+.layer small{display:block;font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-word}
+.layerinfo{position:sticky;top:72px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--lc)}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names span{font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.names b{font-family:var(--mono);font-size:12.5px;margin-right:6px;color:var(--accent-ink)}
+
+/* chooser */
+.chooser{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+fieldset{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:14px 16px;margin:0;display:grid;gap:8px;min-width:0}
+legend{font-weight:700;padding:0 6px;font-family:var(--display);font-size:16px}
+fieldset label{display:flex;gap:10px;align-items:flex-start;padding:7px 10px;border-radius:8px;cursor:pointer}
+fieldset label:hover{background:var(--sunk)}
+fieldset label:has(input:checked){background:var(--hi)}
+fieldset input{margin-top:5px;accent-color:var(--accent);flex:none}
+fieldset[disabled]{opacity:.45}
+.verdict{display:grid;gap:12px}
+.verdict .big{font-family:var(--display);font-weight:900;font-stretch:112%;font-size:30px;line-height:1.05}
+
+/* base recipe stepper */
+.stepper{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
+.steplist{list-style:none;margin:0;padding:0;display:grid;gap:4px;counter-reset:st;position:sticky;top:72px}
+.steplist button{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:9px 12px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer;counter-increment:st}
+.steplist button::before{content:counter(st);flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:12px;border:1.5px solid var(--lc);background:var(--surface)}
+.steplist button:hover{background:var(--surface)}
+.steplist button[aria-pressed="true"]{background:var(--surface);border-color:var(--line);font-weight:700}
+.stepbody{display:grid;gap:14px;min-width:0}
+.stepnav{display:flex;justify-content:space-between;gap:10px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14.5px}
+.btn:hover{border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+
+/* anatomy */
+.anatomy{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.bdef{background:var(--code-bg);border-radius:12px;padding:12px 0;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--code-ink)}
+.bdef .ln{display:block;width:100%;text-align:left;border:none;background:none;padding:1px 16px;white-space:pre;font-family:inherit;font-size:inherit;color:inherit;border-left:3px solid transparent}
+.bdef button.ln{cursor:pointer}
+.bdef button.ln:hover{background:#ffffff0d;border-left-color:#ffffff40}
+.bdef button.ln[aria-pressed="true"]{background:#F2B23A1f;border-left-color:var(--code-k)}
+.bdef .c{color:var(--code-c);font-style:italic} .bdef .k{color:var(--code-k)} .bdef .s{color:var(--code-s)} .bdef .a{color:var(--code-a)}
+.anote{position:sticky;top:72px}
+.anote .kw{font-family:var(--mono);font-size:14px;color:var(--accent-ink);word-break:break-word}
+
+/* recipes */
+.rtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rtools input{flex:1 1 220px;min-width:0;padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--surface)}
+.fchip{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
+.fchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.book{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}
+.rlist{display:grid;gap:4px;position:sticky;top:72px;max-height:calc(100vh - 96px);overflow:auto;padding-right:4px}
+.ritem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 12px;cursor:pointer}
+.ritem:hover{border-color:var(--ink)}
+.ritem[aria-pressed="true"]{background:var(--hi);border-color:var(--accent)}
+.ritem b{font-size:14.5px;line-height:1.3}
+.ritem small{grid-column:1/-1;color:var(--muted);font-size:12.5px}
+.pips{display:inline-flex;gap:3px;align-items:center}
+.pips i{width:7px;height:7px;border-radius:50%;border:1.5px solid var(--accent);display:block}
+.pips i.f{background:var(--accent)}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px 24px;display:grid;gap:18px;min-width:0}
+.rhead{display:grid;gap:10px;border-bottom:1px solid var(--line);padding-bottom:16px}
+.rmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.tagc{font-family:var(--mono);font-size:12px;border:1px solid var(--line);background:var(--sunk);padding:2px 8px;border-radius:6px}
+.lvl{display:inline-flex;gap:8px;align-items:center;font-weight:700}
+.rcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+.ingr{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ingr li{display:flex;gap:10px;font-size:14.5px}
+.ingr li::before{content:"";flex:none;width:7px;height:7px;margin-top:9px;border-radius:2px;background:var(--accent)}
+.method{margin:0;padding-left:22px;display:grid;gap:6px}
+.method li::marker{font-family:var(--mono);color:var(--accent-ink);font-weight:600}
+.taste{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:4px;background:var(--sunk)}
+.watch{margin:0;padding-left:18px;display:grid;gap:4px}
+.watch li::marker{color:var(--bad)}
+
+/* save sequence */
+.phases{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}
+.phase h3{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.phase h3 small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.plist{list-style:none;margin:0;padding:6px 0}
+.plist li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;padding:8px 16px;border-bottom:1px dashed var(--line)}
+.plist li:last-child{border-bottom:none}
+.plist li b{font-family:var(--mono);font-size:13px;font-weight:600}
+.plist li.nr{background:var(--hi)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow .n{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:14px}
+.flow .n b{display:block}
+.flow .n small{color:var(--muted);font-size:12px}
+.flow .ar{color:var(--muted);font-family:var(--mono)}
+
+/* eml tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14.5px}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* fixes */
+.fixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fix{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.fix .sym{font-weight:700}
+.fix .sym::before{content:"Symptom";display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--bad);font-weight:700;margin-bottom:2px}
+
+@media (max-width:980px){
+  header.hero,.kitchen,.chooser,.anatomy,.stepper,.book,.phases,.rcols{grid-template-columns:minmax(0,1fr)}
+  .layerinfo,.anote,.steplist,.rlist{position:static;max-height:none}
+  .steplist{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .rlist{max-height:340px}
+  nav.bar{margin-top:0}
+}
+@media (max-width:760px){ .grid2,.grid3,.fixes{grid-template-columns:minmax(0,1fr)} .plist li{grid-template-columns:minmax(0,1fr)} }
+@media (prefers-reduced-motion:no-preference){ html{scroll-behavior:smooth} }
+</style>
+
+<div class="wrap">
+<header class="hero">
+  <div>
+    <div class="kicker">ABAP RESTful Application Programming Model</div>
+    <h1>SAP RAP Cookbook</h1>
+    <p class="lede">Recipes for building transactional business objects on S/4HANA with ABAP Cloud rules. Every recipe cooks the same dish: a Sales Order with items, managed, draft-enabled, served as OData V4 to a Fiori elements app. Objects use the <code>ZMP_</code> prefix and package <code>ZMP_2026</code>.</p>
+  </div>
+  <div class="menucard">
+    <div class="eyebrow">On the menu</div>
+    <ol>
+      <li><a href="#kitchen"><span>Kitchen layout: the layers</span><span>9 objects</span></a></li>
+      <li><a href="#choose"><span>Choose the implementation type</span><span>3 questions</span></a></li>
+      <li><a href="#base"><span>Base recipe: Sales Order BO</span><span>8 steps</span></a></li>
+      <li><a href="#anatomy"><span>Anatomy of a behaviour definition</span><span>click a line</span></a></li>
+      <li><a href="#recipes"><span>Recipe index</span><span id="rcount">recipes</span></a></li>
+      <li><a href="#save"><span>Save sequence and draft lifecycle</span><span>2 phases</span></a></li>
+      <li><a href="#eml"><span>EML pocket guide</span><span>6 tabs</span></a></li>
+      <li><a href="#fixes"><span>When the dish goes wrong</span><span>fixes</span></a></li>
+    </ol>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Sections"><div class="barrow" id="bar">
+  <a href="#kitchen">Kitchen</a><a href="#choose">Choose type</a><a href="#base">Base recipe</a><a href="#anatomy">BDEF anatomy</a><a href="#recipes">Recipes</a><a href="#save">Save sequence</a><a href="#eml">EML</a><a href="#fixes">Fixes</a><a href="#tools">Tools</a>
+</div></nav>
+
+<!-- KITCHEN -->
+<section id="kitchen">
+  <div class="sh"><span class="num">01</span><h2>Kitchen layout</h2>
+  <p class="muted">A RAP business object is a stack of small repository objects, each with one job. Data flows up from tables to the service; the UI only ever sees the top layer. Click a layer.</p></div>
+  <div class="legend"><span data-l="db">Persistence</span><span data-l="bo">Business object</span><span data-l="proj">Projection (per service)</span><span data-l="svc">Service</span></div>
+  <div class="kitchen">
+    <div class="stack" id="stack"></div>
+    <div class="card layerinfo" id="layerinfo" aria-live="polite"></div>
+  </div>
+  <div class="names">
+    <span><b>R_</b>BO base view (reusable, transactional)</span>
+    <span><b>I_</b>Interface / reuse view</span>
+    <span><b>C_</b>Projection for one app</span>
+    <span><b>A_</b>Abstract entity (parameters)</span>
+    <span><b>VH</b>Value help view</span>
+    <span><b>ZBP_</b>Behaviour pool</span>
+    <span><b>UI_ / API_</b>Service, by consumer</span>
+    <span><b>_O4 / _O2</b>OData V4 / V2 binding</span>
+  </div>
+</section>
+
+<!-- CHOOSE -->
+<section id="choose">
+  <div class="sh"><span class="num">02</span><h2>Choose the implementation type</h2>
+  <p class="muted">The type is decided by who writes to the database, not by whether tables already exist. Managed is the default.</p></div>
+  <div class="chooser">
+    <div style="display:grid;gap:12px">
+      <fieldset id="q1"><legend>Who writes the data?</legend>
+        <label for="q1a"><input type="radio" name="q1" id="q1a" value="own" checked><span><b>RAP, into my own tables</b><br><span class="muted">New or existing Z tables with a compatible structure.</span></span></label>
+        <label for="q1b"><input type="radio" name="q1" id="q1b" value="api"><span><b>An existing API or BAPI must do the write</b><br><span class="muted">But it can be called once per save, without its own buffer.</span></span></label>
+        <label for="q1c"><input type="radio" name="q1" id="q1c" value="legacy"><span><b>A legacy API that owns its own buffer and locks</b><br><span class="muted">Classic open / change / save across several calls.</span></span></label>
+      </fieldset>
+      <fieldset id="q2"><legend>Extra work at save time?</legend>
+        <label for="q2a"><input type="radio" name="q2" id="q2a" value="no" checked><span><b>No</b></span></label>
+        <label for="q2b"><input type="radio" name="q2" id="q2b" value="yes"><span><b>Yes</b><br><span class="muted">Change log, business event, outbound call.</span></span></label>
+      </fieldset>
+      <fieldset id="q3"><legend>Will people edit it in a Fiori UI?</legend>
+        <label for="q3a"><input type="radio" name="q3" id="q3a" value="yes" checked><span><b>Yes, several fields or levels</b></span></label>
+        <label for="q3b"><input type="radio" name="q3" id="q3b" value="no"><span><b>No, API only or a one-click status change</b></span></label>
+      </fieldset>
+    </div>
+    <div class="card verdict" id="verdict" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- BASE -->
+<section id="base">
+  <div class="sh"><span class="num">03</span><h2>Base recipe: the Sales Order BO</h2>
+  <p class="muted">Build this once; every recipe below adds to it. All objects are created in ADT (Eclipse) in package <code>ZMP_2026</code>.</p></div>
+  <div class="stepper">
+    <ol class="steplist" id="steplist"></ol>
+    <div class="stepbody" id="stepbody" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ANATOMY -->
+<section id="anatomy">
+  <div class="sh"><span class="num">04</span><h2>Anatomy of a behaviour definition</h2>
+  <p class="muted">The base BDEF from step 3, with the actions from the recipes added. Click any highlighted line.</p></div>
+  <div class="anatomy">
+    <div class="bdef" id="bdef"></div>
+    <div class="card anote" id="anote" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- RECIPES -->
+<section id="recipes">
+  <div class="sh"><span class="num">05</span><h2>Recipe index</h2>
+  <p class="muted">Each recipe lists what to add, the method, the code, how to taste-test it in the service binding preview, and what usually goes wrong. Difficulty: <span class="pips"><i class="f"></i><i></i><i></i></span> starter, <span class="pips"><i class="f"></i><i class="f"></i><i></i></span> main, <span class="pips"><i class="f"></i><i class="f"></i><i class="f"></i></span> chef.</p></div>
+  <div class="rtools">
+    <input type="search" id="rsearch" placeholder="Search recipes, e.g. popup, number range, BAPI" aria-label="Search recipes">
+    <div id="rfilters" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="book">
+    <div class="rlist" id="rlist"></div>
+    <article class="rcard" id="rcard" aria-live="polite"></article>
+  </div>
+</section>
+
+<!-- SAVE -->
+<section id="save">
+  <div class="sh"><span class="num">06</span><h2>Save sequence and draft lifecycle</h2>
+  <p class="muted">Every RAP request runs in two phases. Knowing which of your methods runs in which phase explains most surprises.</p></div>
+  <div class="phases">
+    <div class="phase">
+      <h3>Interaction phase <small>every request, works on the buffer</small></h3>
+      <ul class="plist">
+        <li><b>precheck</b><span>Optional early rejection of a create, update or action before anything is buffered.</span></li>
+        <li><b>authorization</b><span><code>get_global_authorizations</code>, <code>get_instance_authorizations</code>.</span></li>
+        <li><b>features</b><span>Feature control: which actions and fields are enabled.</span></li>
+        <li><b>lock</b><span>Managed locks automatically. In draft, the active instance is locked on Edit.</span></li>
+        <li><b>modify</b><span>Create, update, delete, actions. Managed does CRUD for you.</span></li>
+        <li><b>determinations on modify</b><span>Run right after the change they are triggered by.</span></li>
+        <li><b>read</b><span>Results and side effects go back to the UI.</span></li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Save phase <small>on COMMIT ENTITIES or end of changeset; in draft only on Activate</small></h3>
+      <ul class="plist">
+        <li><b>finalize</b><span>Determinations <code>on save</code> run here. Last chance to change data.</span></li>
+        <li><b>check_before_save</b><span>Validations run here. Any entry in <code>failed</code> stops the save and the buffer stays.</span></li>
+        <li class="nr"><b>point of no return</b><span>From here on, failures are dumps. Don't fail here; check earlier.</span></li>
+        <li><b>adjust_numbers</b><span>Late numbering: map preliminary IDs to final keys.</span></li>
+        <li><b>save / save_modified</b><span>Managed writes the tables. Unmanaged or additional save: your code. Business events are raised here.</span></li>
+        <li><b>cleanup</b><span>Buffer cleared after a successful save. <code>cleanup_finalize</code> if finalize or checks failed.</span></li>
+      </ul>
+    </div>
+  </div>
+  <h3>Draft lifecycle</h3>
+  <div class="flow">
+    <div class="n"><b>Create / Edit</b><small>draft row in zmp_so_hdr_d, active locked</small></div><span class="ar">→</span>
+    <div class="n"><b>User edits</b><small>determinations on modify, side effects</small></div><span class="ar">→</span>
+    <div class="n"><b>Prepare</b><small>validations listed in Prepare</small></div><span class="ar">→</span>
+    <div class="n"><b>Activate</b><small>draft copied to active, full save sequence</small></div><span class="ar">→</span>
+    <div class="n"><b>Draft deleted</b><small>lock released</small></div>
+  </div>
+  <div class="flow">
+    <div class="n"><b>Discard</b><small>draft deleted, no save</small></div>
+    <div class="n"><b>Resume</b><small>reacquire the lock on an expired draft</small></div>
+    <div class="n"><b>Draft timeout</b><small>exclusive lock turns optimistic, then the draft is cleaned up</small></div>
+  </div>
+</section>
+
+<!-- EML -->
+<section id="eml">
+  <div class="sh"><span class="num">07</span><h2>EML pocket guide</h2>
+  <p class="muted">Entity Manipulation Language is how ABAP code talks to a RAP BO. Inside the BO, add <code>IN LOCAL MODE</code>. Outside it (report, job, another class), leave it off and finish with <code>COMMIT ENTITIES</code>.</p></div>
+  <div class="tabs" role="tablist" id="emltabs"></div>
+  <div id="emlbody"></div>
+  <h3>The % components</h3>
+  <div class="tbl scroll"><table id="pct"></table></div>
+</section>
+
+<!-- FIXES -->
+<section id="fixes">
+  <div class="sh"><span class="num">08</span><h2>When the dish goes wrong</h2>
+  <p class="muted">The problems that cost the most time, and where to look first.</p></div>
+  <div class="fixes" id="fixlist"></div>
+</section>
+
+<!-- TOOLS -->
+<section id="tools">
+  <div class="sh"><span class="num">09</span><h2>Tools of the kitchen</h2></div>
+  <div class="grid2">
+    <div class="tbl scroll"><table>
+      <thead><tr><th>ADT</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td class="m">Ctrl+1</td><td>Quick fix. Creates the behaviour pool, missing handler methods, draft tables, and fixes mapping.</td></tr>
+        <tr><td class="m">F2</td><td>Element info on any CDS element, BDEF keyword or EML type.</td></tr>
+        <tr><td class="m">F8</td><td>Data preview of a table or CDS view.</td></tr>
+        <tr><td class="m">Ctrl+Shift+A</td><td>Open any development object.</td></tr>
+        <tr><td class="k">Service binding › Preview</td><td>Runs a Fiori elements app on your service without generating anything.</td></tr>
+        <tr><td class="k">ABAP Cross Trace</td><td>Window › Show View. Traces the RAP runtime: which handler ran, with what keys.</td></tr>
+        <tr><td class="k">Generate ABAP Repository Objects</td><td>Right-click a table on newer releases: generates the full RAP UI service stack. Good for a first draft; review names.</td></tr>
+      </tbody></table></div>
+    <div class="tbl scroll"><table>
+      <thead><tr><th>Transaction</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td class="m">/IWFND/V4_ADMIN</td><td>Publish or check OData V4 service groups.</td></tr>
+        <tr><td class="m">/IWFND/ERROR_LOG</td><td>Gateway errors with the full request.</td></tr>
+        <tr><td class="m">/IWFND/GW_CLIENT</td><td>Send raw OData requests, including $batch.</td></tr>
+        <tr><td class="m">/IWFND/CACHE_CLEANUP</td><td>Clear metadata cache after model changes.</td></tr>
+        <tr><td class="m">SNRO</td><td>Number range objects for document numbers.</td></tr>
+        <tr><td class="m">SU21 / PFCG</td><td>Authorization objects and roles used in DCL and handlers.</td></tr>
+        <tr><td class="m">ST22</td><td>Short dumps such as BEHAVIOR_ILLEGAL_STATEMENT.</td></tr>
+      </tbody></table></div>
+  </div>
+</section>
+</div>
+
+<script>
+const R = String.raw;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ---------------- highlighter ---------------- */
+const KWA = new Set("METHOD ENDMETHOD METHODS CLASS ENDCLASS DEFINITION IMPLEMENTATION PUBLIC PRIVATE PROTECTED SECTION INHERITING FROM FINAL ABSTRACT CREATE FOR BEHAVIOR OF EVENTS READ ENTITIES ENTITY IN LOCAL MODE FIELDS WITH CORRESPONDING DEEP RESULT DATA MODIFY UPDATE DELETE EXECUTE BY FAILED REPORTED MAPPED LOOP AT INTO ENDLOOP IF ELSE ENDIF APPEND TO VALUE COND WHEN THEN NEW TYPE TABLE REF COMMIT ROLLBACK RESPONSE TRY CATCH ENDTRY RETURN IS INITIAL NOT AND OR LET RAISE EVENT FIELD-SYMBOL ASSIGNING DEFERRED FRIENDS TESTING DURATION SHORT RISK LEVEL HARMLESS ALL KEY REQUEST INSTANCE GLOBAL FEATURES AUTHORIZATION VALIDATE DETERMINE ON SAVE ACTION FUNCTION NUMBERING LATE EARLY INTERFACES OBJECT IMPORTING EXPORTING CHANGING RETURNING REDEFINITION REDUCE INIT NEXT SELECT WHERE GROUPS GROUP SORTED UNIQUE CONV AUTHORITY-CHECK ID FIELD DUMMY ENTRIES SET FIELDS CLASS-DATA CLASS-METHODS LINES INSERT ENTITY".split(" "));
+const KWD = new Set("managed unmanaged implementation in class unique strict with draft define behavior for alias persistent table lock master dependent by total etag authorization instance global create update delete field readonly mandatory numbering features association determination validation on modify save action internal static factory function parameter result side effects affects mapping corresponding projection use event late early additional determine executed optimized as select from key composition of to parent redirected child root view entity virtual abstract service expose provider contract transactional_query annotate where grant role aspect inheriting conditions messages permissions".split(" "));
+function hl(src, lang){
+  const re = lang === "abap"
+    ? /("[^\n]*|'[^'\n]*'|\|[^|\n]*\||[A-Za-z_%][\w%-]*|[\s\S])/g
+    : /(\/\/[^\n]*|'[^'\n]*'|@[\w.]+|[A-Za-z_%][\w%]*|[\s\S])/g;
+  return src.replace(re, t => {
+    const e = esc(t);
+    if (lang === "abap" && t[0] === '"') return `<span class="c">${e}</span>`;
+    if (lang !== "abap" && t.startsWith("//")) return `<span class="c">${e}</span>`;
+    if (t[0] === "'" || (lang === "abap" && t[0] === "|" && t.length > 1)) return `<span class="s">${e}</span>`;
+    if (t[0] === "@") return `<span class="a">${e}</span>`;
+    if (lang === "abap" ? KWA.has(t) : KWD.has(t)) return `<span class="k">${e}</span>`;
+    return e;
+  });
+}
+function codebox(label, lang, src){
+  return `<div class="codebox">${label ? `<div class="codelabel">${esc(label)}</div>` : ""}<pre>${hl(src.replace(/^\n/, ""), lang)}</pre></div>`;
+}
+function addCopy(scope){
+  scope.querySelectorAll(".codebox").forEach(box => {
+    if (box.querySelector(".copy")) return;
+    const pre = box.querySelector("pre"); const b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", () => {
+      const ok = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1400); };
+      const sel = () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); };
+      try { navigator.clipboard.writeText(pre.innerText).then(ok, sel); } catch (e) { sel(); }
+    });
+    box.appendChild(b);
+    b.style.top = (pre.offsetTop + 8) + "px";
+  });
+}
+
+/* ---------------- code library ---------------- */
+const C = {
+tables: R`
+@EndUserText.label : 'Sales order header'
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zmp_so_hdr {
+  key client            : abap.clnt not null;
+  key so_uuid           : sysuuid_x16 not null;
+  so_id                 : abap.numc(10);
+  sold_to_party         : abap.char(10);
+  so_type               : abap.char(4);
+  req_delivery_date     : abap.dats;
+  @Semantics.amount.currencyCode : 'zmp_so_hdr.currency'
+  net_amount            : abap.curr(15,2);
+  currency              : abap.cuky;
+  overall_status        : abap.char(1);
+  created_by            : abp_creation_user;
+  created_at            : abp_creation_tstmpl;
+  last_changed_by       : abp_locinst_lastchange_user;
+  local_last_changed_at : abp_locinst_lastchange_tstmpl;
+  last_changed_at       : abp_lastchange_tstmpl;
+}
+
+define table zmp_so_itm {
+  key client            : abap.clnt not null;
+  key item_uuid         : sysuuid_x16 not null;
+  parent_uuid           : sysuuid_x16;
+  item_no               : abap.numc(6);
+  material              : abap.char(40);
+  @Semantics.quantity.unitOfMeasure : 'zmp_so_itm.unit'
+  quantity              : abap.quan(13,3);
+  unit                  : abap.unit(3);
+  @Semantics.amount.currencyCode : 'zmp_so_itm.currency'
+  net_price             : abap.curr(15,2);
+  @Semantics.amount.currencyCode : 'zmp_so_itm.currency'
+  net_amount            : abap.curr(15,2);
+  currency              : abap.cuky;
+  local_last_changed_at : abp_locinst_lastchange_tstmpl;
+}`,
+cdsRoot: R`
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: 'Sales order (BO root)'
+define root view entity ZMP_R_SalesOrderTP
+  as select from zmp_so_hdr
+  composition [0..*] of ZMP_R_SalesOrderItemTP as _Item
+  association [0..1] to ZMP_I_CustomerVH      as _Customer
+    on $projection.SoldToParty = _Customer.Customer
+{
+  key so_uuid               as SalesOrderUUID,
+      so_id                 as SalesOrderID,
+      sold_to_party         as SoldToParty,
+      _Customer.CustomerName as CustomerName,
+      so_type               as SalesOrderType,
+      req_delivery_date     as RequestedDeliveryDate,
+      @Semantics.amount.currencyCode: 'Currency'
+      net_amount            as NetAmount,
+      currency              as Currency,
+      overall_status        as OverallStatus,
+      @Semantics.user.createdBy: true
+      created_by            as CreatedBy,
+      @Semantics.systemDateTime.createdAt: true
+      created_at            as CreatedAt,
+      @Semantics.user.localInstanceLastChangedBy: true
+      last_changed_by       as LastChangedBy,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at       as LastChangedAt,
+      _Item,
+      _Customer
+}`,
+cdsItem: R`
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: 'Sales order item'
+define view entity ZMP_R_SalesOrderItemTP
+  as select from zmp_so_itm
+  association to parent ZMP_R_SalesOrderTP as _SalesOrder
+    on $projection.SalesOrderUUID = _SalesOrder.SalesOrderUUID
+{
+  key item_uuid             as ItemUUID,
+      parent_uuid           as SalesOrderUUID,
+      item_no               as ItemNumber,
+      material              as Material,
+      @Semantics.quantity.unitOfMeasure: 'Unit'
+      quantity              as Quantity,
+      unit                  as Unit,
+      @Semantics.amount.currencyCode: 'Currency'
+      net_price             as NetPrice,
+      @Semantics.amount.currencyCode: 'Currency'
+      net_amount            as NetAmount,
+      currency              as Currency,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+      _SalesOrder
+}`,
+bdef: R`
+managed implementation in class zbp_mp_r_salesordertp unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+persistent table zmp_so_hdr
+draft table zmp_so_hdr_d
+lock master
+total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  field ( readonly, numbering : managed ) SalesOrderUUID;
+  field ( readonly ) SalesOrderID, CustomerName, OverallStatus, NetAmount,
+                     CreatedBy, CreatedAt, LastChangedBy,
+                     LocalLastChangedAt, LastChangedAt;
+  field ( mandatory ) SoldToParty, SalesOrderType;
+
+  association _Item { create; with draft; }
+
+  determination setInitialValues on modify { create; }
+  validation validateCustomer on save { create; field SoldToParty; }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+    validation validateCustomer;
+  }
+
+  mapping for zmp_so_hdr
+  {
+    SalesOrderUUID        = so_uuid;
+    SalesOrderID          = so_id;
+    SoldToParty           = sold_to_party;
+    SalesOrderType        = so_type;
+    RequestedDeliveryDate = req_delivery_date;
+    NetAmount             = net_amount;
+    Currency              = currency;
+    OverallStatus         = overall_status;
+    CreatedBy             = created_by;
+    CreatedAt             = created_at;
+    LastChangedBy         = last_changed_by;
+    LocalLastChangedAt    = local_last_changed_at;
+    LastChangedAt         = last_changed_at;
+  }
+}
+
+define behavior for ZMP_R_SalesOrderItemTP alias Item
+persistent table zmp_so_itm
+draft table zmp_so_itm_d
+lock dependent by _SalesOrder
+authorization dependent by _SalesOrder
+etag master LocalLastChangedAt
+{
+  update;
+  delete;
+
+  field ( readonly, numbering : managed ) ItemUUID;
+  field ( readonly ) SalesOrderUUID, NetAmount;
+
+  association _SalesOrder { with draft; }
+
+  mapping for zmp_so_itm
+  {
+    ItemUUID           = item_uuid;
+    SalesOrderUUID     = parent_uuid;
+    ItemNumber         = item_no;
+    Material           = material;
+    Quantity           = quantity;
+    Unit               = unit;
+    NetPrice           = net_price;
+    NetAmount          = net_amount;
+    Currency           = currency;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}`,
+pool: R`
+CLASS zbp_mp_r_salesordertp DEFINITION PUBLIC ABSTRACT FINAL
+  FOR BEHAVIOR OF zmp_r_salesordertp.
+ENDCLASS.
+
+CLASS zbp_mp_r_salesordertp IMPLEMENTATION.
+ENDCLASS.
+
+" ---- Local Types tab of the same class ----
+CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS get_instance_authorizations FOR INSTANCE AUTHORIZATION
+      IMPORTING keys REQUEST requested_authorizations FOR SalesOrder RESULT result.
+
+    METHODS setInitialValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR SalesOrder~setInitialValues.
+
+    METHODS validateCustomer FOR VALIDATE ON SAVE
+      IMPORTING keys FOR SalesOrder~validateCustomer.
+ENDCLASS.
+
+CLASS lhc_salesorder IMPLEMENTATION.
+  METHOD get_instance_authorizations.
+  ENDMETHOD.
+
+  METHOD setInitialValues.
+  ENDMETHOD.
+
+  METHOD validateCustomer.
+  ENDMETHOD.
+ENDCLASS.`,
+projRoot: R`
+@AccessControl.authorizationCheck: #CHECK
+@Metadata.allowExtensions: true
+@Search.searchable: true
+@EndUserText.label: 'Sales order (app projection)'
+define root view entity ZMP_C_SalesOrderTP
+  provider contract transactional_query
+  as projection on ZMP_R_SalesOrderTP
+{
+  key SalesOrderUUID,
+      @Search.defaultSearchElement: true
+      SalesOrderID,
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZMP_I_CustomerVH', element: 'Customer' } }]
+      @ObjectModel.text.element: ['CustomerName']
+      SoldToParty,
+      CustomerName,
+      SalesOrderType,
+      RequestedDeliveryDate,
+      NetAmount,
+      Currency,
+      OverallStatus,
+      CreatedBy,
+      CreatedAt,
+      LocalLastChangedAt,
+      LastChangedAt,
+      _Item : redirected to composition child ZMP_C_SalesOrderItemTP
+}
+
+@AccessControl.authorizationCheck: #CHECK
+@Metadata.allowExtensions: true
+@EndUserText.label: 'Sales order item (app projection)'
+define view entity ZMP_C_SalesOrderItemTP
+  as projection on ZMP_R_SalesOrderItemTP
+{
+  key ItemUUID,
+      SalesOrderUUID,
+      ItemNumber,
+      Material,
+      Quantity,
+      Unit,
+      NetPrice,
+      NetAmount,
+      Currency,
+      LocalLastChangedAt,
+      _SalesOrder : redirected to parent ZMP_C_SalesOrderTP
+}`,
+projBdef: R`
+projection;
+strict ( 2 );
+use draft;
+
+define behavior for ZMP_C_SalesOrderTP alias SalesOrder
+use etag
+{
+  use create;
+  use update;
+  use delete;
+
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
+
+  use association _Item { create; with draft; }
+}
+
+define behavior for ZMP_C_SalesOrderItemTP alias Item
+use etag
+{
+  use update;
+  use delete;
+
+  use association _SalesOrder { with draft; }
+}`,
+mde: R`
+@Metadata.layer: #CORE
+@UI.headerInfo: { typeName: 'Sales Order', typeNamePlural: 'Sales Orders',
+                  title: { value: 'SalesOrderID' },
+                  description: { value: 'CustomerName' } }
+annotate entity ZMP_C_SalesOrderTP with
+{
+  @UI.facet: [
+    { id: 'General', purpose: #STANDARD, type: #IDENTIFICATION_REFERENCE,
+      label: 'General', position: 10 },
+    { id: 'Items',   purpose: #STANDARD, type: #LINEITEM_REFERENCE,
+      label: 'Items', position: 20, targetElement: '_Item' } ]
+
+  @UI.hidden: true
+  SalesOrderUUID;
+
+  @UI.lineItem:       [{ position: 10 }]
+  @UI.identification: [{ position: 10 }]
+  @UI.selectionField: [{ position: 10 }]
+  SalesOrderID;
+
+  @UI.lineItem:       [{ position: 20 }]
+  @UI.identification: [{ position: 20 }]
+  @UI.selectionField: [{ position: 20 }]
+  SoldToParty;
+
+  @UI.identification: [{ position: 30 }]
+  RequestedDeliveryDate;
+
+  @UI.lineItem:       [{ position: 30 }]
+  @UI.identification: [{ position: 40 }]
+  NetAmount;
+
+  @UI.lineItem:       [{ position: 40 }]
+  @UI.selectionField: [{ position: 30 }]
+  OverallStatus;
+
+  @UI.hidden: true
+  LocalLastChangedAt;
+}`,
+service: R`
+@EndUserText.label: 'Sales order UI service'
+define service ZMP_UI_SO {
+  expose ZMP_C_SalesOrderTP     as SalesOrder;
+  expose ZMP_C_SalesOrderItemTP as SalesOrderItem;
+  expose ZMP_I_CustomerVH       as Customer;
+}`,
+
+/* ---- recipes ---- */
+defBdef: R`
+// base BDEF, inside the SalesOrder behaviour
+determination setInitialValues on modify { create; }`,
+defAbap: R`
+METHOD setInitialValues.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      FIELDS ( OverallStatus SalesOrderType Currency )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+  " only fill what is still empty: the user may already have typed a value
+  DELETE orders WHERE OverallStatus IS NOT INITIAL.
+  IF orders IS INITIAL.
+    RETURN.
+  ENDIF.
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      UPDATE FIELDS ( OverallStatus SalesOrderType Currency )
+      WITH VALUE #( FOR o IN orders
+                    ( %tky           = o-%tky
+                      OverallStatus  = 'O'
+                      SalesOrderType = COND #( WHEN o-SalesOrderType IS INITIAL
+                                               THEN 'ZOR' ELSE o-SalesOrderType )
+                      Currency       = COND #( WHEN o-Currency IS INITIAL
+                                               THEN 'INR' ELSE o-Currency ) ) )
+    REPORTED DATA(update_reported).
+
+  reported = CORRESPONDING #( DEEP update_reported ).
+ENDMETHOD.`,
+
+totBdef: R`
+// item behaviour
+determination calculateItemAmount on modify { create; field Quantity, NetPrice; }
+
+side effects
+{
+  field Quantity affects field NetAmount, field _SalesOrder.NetAmount;
+  field NetPrice affects field NetAmount, field _SalesOrder.NetAmount;
+}
+
+// root behaviour
+internal action recalcTotal;
+
+// projection BDEF header
+use side effects;`,
+totItem: R`
+METHOD calculateItemAmount.            " in lhc_item
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY Item
+      FIELDS ( Quantity NetPrice SalesOrderUUID )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(items).
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY Item
+      UPDATE FIELDS ( NetAmount )
+      WITH VALUE #( FOR i IN items
+                    ( %tky = i-%tky  NetAmount = i-Quantity * i-NetPrice ) ).
+
+  " recalculate each affected header once
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      EXECUTE recalcTotal
+      FROM VALUE #( FOR GROUPS g OF i IN items
+                    GROUP BY ( uuid = i-SalesOrderUUID draft = i-%is_draft )
+                    ( %tky-SalesOrderUUID = g-uuid
+                      %tky-%is_draft      = g-draft ) ).
+ENDMETHOD.`,
+totRoot: R`
+METHOD recalcTotal.                    " in lhc_salesorder
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder BY \_Item
+      FIELDS ( NetAmount )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(items).
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      UPDATE FIELDS ( NetAmount )
+      WITH VALUE #( FOR k IN keys
+                    ( %tky      = k-%tky
+                      NetAmount = REDUCE #( INIT sum TYPE zmp_so_hdr-net_amount
+                                            FOR i IN items
+                                            WHERE ( SalesOrderUUID = k-SalesOrderUUID )
+                                            NEXT sum = sum + i-NetAmount ) ) ).
+ENDMETHOD.`,
+
+valBdef: R`
+validation validateCustomer on save { create; field SoldToParty; }
+
+draft determine action Prepare
+{
+  validation validateCustomer;     // so the user sees the error while editing
+}`,
+valAbap: R`
+METHOD validateCustomer.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      FIELDS ( SoldToParty )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+  " one SELECT for all orders, never one per row
+  DATA customers TYPE SORTED TABLE OF zmp_i_customervh-Customer WITH UNIQUE KEY table_line.
+  IF orders IS NOT INITIAL.
+    SELECT FROM zmp_i_customervh
+      FIELDS Customer
+      FOR ALL ENTRIES IN @orders
+      WHERE Customer = @orders-SoldToParty
+      INTO TABLE @customers.
+  ENDIF.
+
+  LOOP AT orders INTO DATA(order).
+    " empty entry with the state area clears the previous message of this check
+    APPEND VALUE #( %tky = order-%tky  %state_area = 'VAL_CUSTOMER' ) TO reported-salesorder.
+
+    IF order-SoldToParty IS INITIAL
+       OR NOT line_exists( customers[ table_line = order-SoldToParty ] ).
+      APPEND VALUE #( %tky = order-%tky ) TO failed-salesorder.
+      APPEND VALUE #( %tky        = order-%tky
+                      %state_area = 'VAL_CUSTOMER'
+                      %msg        = new_message( id       = 'ZMP_SO'
+                                                 number   = '001'
+                                                 severity = if_abap_behv_message=>severity-error
+                                                 v1       = order-SoldToParty )
+                      %element-SoldToParty = if_abap_behv=>mk-on )
+             TO reported-salesorder.
+    ENDIF.
+  ENDLOOP.
+ENDMETHOD.`,
+
+relBdef: R`
+// base BDEF
+delete ( features : instance );
+action ( features : instance ) releaseOrder result [1] $self;
+
+// projection BDEF
+use action releaseOrder;`,
+relMde: R`
+// metadata extension: one button on the list, one on the object page
+@UI.lineItem:       [{ position: 40 },
+                     { type: #FOR_ACTION, dataAction: 'releaseOrder', label: 'Release' }]
+@UI.identification: [{ type: #FOR_ACTION, dataAction: 'releaseOrder', label: 'Release' }]
+OverallStatus;`,
+relAbap: R`
+METHODS releaseOrder FOR MODIFY
+  IMPORTING keys FOR ACTION SalesOrder~releaseOrder RESULT result.
+METHODS get_instance_features FOR INSTANCE FEATURES
+  IMPORTING keys REQUEST requested_features FOR SalesOrder RESULT result.
+
+METHOD releaseOrder.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+  " feature control only greys the button: enforce the rule here too
+  LOOP AT orders INTO DATA(order) WHERE OverallStatus <> 'O'.
+    APPEND VALUE #( %tky = order-%tky ) TO failed-salesorder.
+    APPEND VALUE #( %tky = order-%tky
+                    %msg = new_message( id = 'ZMP_SO' number = '002'
+                                        severity = if_abap_behv_message=>severity-error ) )
+           TO reported-salesorder.
+  ENDLOOP.
+  DELETE orders WHERE OverallStatus <> 'O'.
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      UPDATE FIELDS ( OverallStatus )
+      WITH VALUE #( FOR o IN orders ( %tky = o-%tky  OverallStatus = 'R' ) ).
+
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder ALL FIELDS WITH CORRESPONDING #( orders )
+    RESULT DATA(released).
+
+  result = VALUE #( FOR r IN released ( %tky = r-%tky  %param = r ) ).
+ENDMETHOD.
+
+METHOD get_instance_features.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      FIELDS ( OverallStatus ) WITH CORRESPONDING #( keys )
+    RESULT DATA(orders)
+    FAILED failed.
+
+  result = VALUE #( FOR o IN orders
+    ( %tky                 = o-%tky
+      %action-releaseOrder = COND #( WHEN o-OverallStatus = 'O'
+                                     THEN if_abap_behv=>fc-o-enabled
+                                     ELSE if_abap_behv=>fc-o-disabled )
+      %delete              = COND #( WHEN o-OverallStatus = 'O'
+                                     THEN if_abap_behv=>fc-o-enabled
+                                     ELSE if_abap_behv=>fc-o-disabled ) ) ).
+ENDMETHOD.`,
+
+canAbs: R`
+@EndUserText.label: 'Cancel order: parameters'
+define abstract entity ZMP_A_CancelOrder
+{
+  @EndUserText.label: 'Reason'
+  @Consumption.valueHelpDefinition: [{ entity: { name: 'ZMP_I_CancelReasonVH', element: 'Reason' } }]
+  ReasonCode : abap.char(2);
+  @EndUserText.label: 'Note'
+  Note       : abap.char(80);
+}`,
+canBdef: R`
+action ( features : instance ) cancelOrder parameter ZMP_A_CancelOrder result [1] $self;`,
+canAbap: R`
+METHOD cancelOrder.
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      UPDATE FIELDS ( OverallStatus CancelReason )
+      WITH VALUE #( FOR k IN keys
+                    ( %tky          = k-%tky
+                      OverallStatus = 'X'
+                      CancelReason  = k-%param-ReasonCode ) ).   " the popup values
+
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder ALL FIELDS WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+  result = VALUE #( FOR o IN orders ( %tky = o-%tky  %param = o ) ).
+ENDMETHOD.`,
+
+copyBdef: R`
+factory action copyOrder [1];
+
+// projection BDEF
+use action copyOrder;`,
+copyAbap: R`
+METHODS copyOrder FOR MODIFY
+  IMPORTING keys FOR ACTION SalesOrder~copyOrder.
+
+METHOD copyOrder.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(sources)
+    ENTITY SalesOrder BY \_Item ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(source_items).
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      CREATE FIELDS ( SoldToParty SalesOrderType Currency )
+        WITH VALUE #( FOR k IN keys
+                      LET s = sources[ KEY id %tky = k-%tky ] IN
+                      ( %cid           = k-%cid
+                        %is_draft      = k-%param-%is_draft
+                        SoldToParty    = s-SoldToParty
+                        SalesOrderType = s-SalesOrderType
+                        Currency       = s-Currency ) )
+      CREATE BY \_Item
+        FIELDS ( Material Quantity Unit NetPrice Currency )
+        WITH VALUE #( FOR k IN keys
+                      ( %cid_ref  = k-%cid
+                        %is_draft = k-%param-%is_draft
+                        %target   = VALUE #( FOR i IN source_items
+                                             WHERE ( SalesOrderUUID = k-SalesOrderUUID )
+                                             ( %cid      = |{ k-%cid }_{ i-ItemNumber }|
+                                               %is_draft = k-%param-%is_draft
+                                               Material  = i-Material
+                                               Quantity  = i-Quantity
+                                               Unit      = i-Unit
+                                               NetPrice  = i-NetPrice
+                                               Currency  = i-Currency ) ) ) )
+    MAPPED DATA(new_orders).
+
+  " the framework needs to know which new instance belongs to which request
+  mapped-salesorder = new_orders-salesorder.
+ENDMETHOD.`,
+
+flavAbap: R`
+METHODS releaseOrder FOR MODIFY
+  IMPORTING keys FOR ACTION SalesOrder~releaseOrder RESULT result.
+
+METHODS cancelOrder FOR MODIFY                       " keys[ ... ]-%param holds the popup
+  IMPORTING keys FOR ACTION SalesOrder~cancelOrder RESULT result.
+
+METHODS copyOrder FOR MODIFY                         " fill MAPPED, no RESULT
+  IMPORTING keys FOR ACTION SalesOrder~copyOrder.
+
+METHODS createFromQuote FOR MODIFY                   " keys have %cid and %param, no %tky
+  IMPORTING keys FOR ACTION SalesOrder~createFromQuote RESULT result.
+
+METHODS getCreditExposure FOR READ                   " functions are reads
+  IMPORTING keys FOR FUNCTION SalesOrder~getCreditExposure RESULT result.`,
+
+fcBdef: R`
+field ( readonly : update ) SalesOrderType;          // editable on create only
+field ( mandatory : create ) Currency;               // required on create only
+field ( features : instance ) SoldToParty, RequestedDeliveryDate;`,
+fcAbap: R`
+" inside get_instance_features, next to the action flags
+result = VALUE #( FOR o IN orders
+  ( %tky                         = o-%tky
+    %field-SoldToParty           = COND #( WHEN o-OverallStatus = 'O'
+                                           THEN if_abap_behv=>fc-f-unrestricted
+                                           ELSE if_abap_behv=>fc-f-read_only )
+    %field-RequestedDeliveryDate = COND #( WHEN o-OverallStatus = 'O'
+                                           THEN if_abap_behv=>fc-f-mandatory
+                                           ELSE if_abap_behv=>fc-f-read_only ) ) ).`,
+
+numBdef: R`
+// A: UUID key, readable number assigned at save (code below)
+field ( readonly, numbering : managed ) SalesOrderUUID;
+determination assignOrderNumber on save { create; }
+
+// B: the number is the key, assigned on create
+// define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+// early numbering
+//   handler: METHODS earlynumbering_create FOR NUMBERING
+//              IMPORTING entities FOR CREATE SalesOrder.
+
+// C: number assigned only when the save succeeds (no gaps)
+// define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+// late numbering
+//   saver: METHODS adjust_numbers REDEFINITION.`,
+numAbap: R`
+METHOD assignOrderNumber.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder FIELDS ( SalesOrderID ) WITH CORRESPONDING #( keys )
+    RESULT DATA(orders).
+
+  DELETE orders WHERE SalesOrderID IS NOT INITIAL.
+  IF orders IS INITIAL.
+    RETURN.
+  ENDIF.
+
+  LOOP AT orders ASSIGNING FIELD-SYMBOL(<order>).
+    TRY.
+        cl_numberrange_runtime=>number_get(
+          EXPORTING nr_range_nr = '01'
+                    object      = 'ZMP_SO'
+          IMPORTING number      = DATA(number) ).
+        <order>-SalesOrderID = number+10(10).    " number is CHAR 20, right-aligned
+      CATCH cx_number_ranges INTO DATA(error).
+        APPEND VALUE #( %tky = <order>-%tky
+                        %msg = new_message_with_text( text = error->get_text( ) ) )
+               TO reported-salesorder.
+    ENDTRY.
+  ENDLOOP.
+
+  MODIFY ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder
+      UPDATE FIELDS ( SalesOrderID )
+      WITH VALUE #( FOR o IN orders WHERE ( SalesOrderID IS NOT INITIAL )
+                    ( %tky = o-%tky  SalesOrderID = o-SalesOrderID ) ).
+ENDMETHOD.`,
+
+authDcl: R`
+@EndUserText.label: 'Sales orders: read access'
+@MappingRole: true
+define role ZMP_R_SALESORDERTP {
+  grant select on ZMP_R_SalesOrderTP
+    where ( SalesOrderType ) = aspect pfcg_auth( ZMP_SOTYP, ZMP_SOTYP, ACTVT = '03' );
+}
+
+@EndUserText.label: 'Sales orders app: read access'
+@MappingRole: true
+define role ZMP_C_SALESORDERTP {
+  grant select on ZMP_C_SalesOrderTP
+    where inheriting conditions from entity ZMP_R_SalesOrderTP;
+}`,
+authBdef: R`
+authorization master ( global, instance )`,
+authAbap: R`
+METHOD get_global_authorizations.
+  IF requested_authorizations-%create = if_abap_behv=>mk-on.
+    AUTHORITY-CHECK OBJECT 'ZMP_SOTYP'
+      ID 'ZMP_SOTYP' DUMMY
+      ID 'ACTVT'     FIELD '01'.
+    result-%create = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed
+                                               ELSE if_abap_behv=>auth-unauthorized ).
+  ENDIF.
+ENDMETHOD.
+
+METHOD get_instance_authorizations.
+  READ ENTITIES OF zmp_r_salesordertp IN LOCAL MODE
+    ENTITY SalesOrder FIELDS ( SalesOrderType )
+    WITH CORRESPONDING #( keys ) RESULT DATA(orders)
+    FAILED failed.
+
+  LOOP AT orders INTO DATA(order).
+    AUTHORITY-CHECK OBJECT 'ZMP_SOTYP'
+      ID 'ZMP_SOTYP' FIELD order-SalesOrderType
+      ID 'ACTVT'     FIELD '02'.
+    DATA(allowed) = COND #( WHEN sy-subrc = 0 THEN if_abap_behv=>auth-allowed
+                                               ELSE if_abap_behv=>auth-unauthorized ).
+    APPEND VALUE #( %tky                 = order-%tky
+                    %update              = allowed
+                    %delete              = allowed
+                    %action-Edit         = allowed
+                    %action-releaseOrder = allowed ) TO result.
+  ENDLOOP.
+ENDMETHOD.`,
+
+vhCds: R`
+@EndUserText.label: 'Customer value help'
+@ObjectModel.dataCategory: #VALUE_HELP
+@Search.searchable: true
+define view entity ZMP_I_CustomerVH
+  as select from I_Customer
+{
+      @ObjectModel.text.element: ['CustomerName']
+      @Search.defaultSearchElement: true
+  key Customer,
+      @Semantics.text: true
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      CustomerName,
+      CityName,
+      Country
+}
+
+// dropdown from domain fixed values
+@EndUserText.label: 'Order status value help'
+@ObjectModel.resultSet.sizeCategory: #XS
+define view entity ZMP_I_StatusVH
+  as select from DDCDS_CUSTOMER_DOMAIN_VALUE_T( p_domain_name: 'ZMP_STATUS' )
+{
+      @ObjectModel.text.element: ['StatusText']
+  key value_low as Status,
+      @Semantics.text: true
+      text      as StatusText
+}
+where language = $session.system_language`,
+vhProj: R`
+// projection view
+@Consumption.valueHelpDefinition: [{ entity: { name: 'ZMP_I_StatusVH', element: 'Status' } }]
+@ObjectModel.text.element: ['StatusText']
+@UI.textArrangement: #TEXT_ONLY
+OverallStatus,
+_Status.StatusText as StatusText,
+
+// service definition: expose every value help the UI uses
+expose ZMP_I_CustomerVH as Customer;
+expose ZMP_I_StatusVH   as OrderStatus;`,
+
+veCds: R`
+// projection view ZMP_C_SalesOrderTP
+@EndUserText.label: 'Days open'
+@ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_MP_SO_VIRTUAL'
+virtual DaysOpen : abap.int4,`,
+veAbap: R`
+CLASS zcl_mp_so_virtual DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_sadl_exit_calc_element_read.
+ENDCLASS.
+
+CLASS zcl_mp_so_virtual IMPLEMENTATION.
+  METHOD if_sadl_exit_calc_element_read~get_calculation_info.
+    " ask the framework to read CreatedAt even if the UI didn't request it
+    et_requested_orig_elements = VALUE #( ( 'CREATEDAT' ) ).
+  ENDMETHOD.
+
+  METHOD if_sadl_exit_calc_element_read~calculate.
+    DATA orders TYPE STANDARD TABLE OF zmp_c_salesordertp WITH EMPTY KEY.
+    orders = CORRESPONDING #( it_original_data ).
+
+    DATA(today) = cl_abap_context_info=>get_system_date( ).
+    LOOP AT orders ASSIGNING FIELD-SYMBOL(<o>).
+      DATA(created) = CONV d( |{ <o>-CreatedAt TIMESTAMP = RAW }|(8) ).
+      <o>-DaysOpen = today - created.
+    ENDLOOP.
+
+    ct_calculated_data = CORRESPONDING #( orders ).
+  ENDMETHOD.
+ENDCLASS.`,
+
+seBdef: R`
+// base BDEF, root behaviour
+side effects
+{
+  field SoldToParty affects field CustomerName;
+  field Currency affects entity _Item;
+  action releaseOrder affects field OverallStatus, permissions ( action cancelOrder );
+  determine action checkCredit executed on field SoldToParty affects messages;
+}
+
+// projection BDEF header
+projection;
+strict ( 2 );
+use draft;
+use side effects;`,
+
+drBdef: R`
+managed implementation in class zbp_mp_r_salesordertp unique;
+strict ( 2 );
+with draft;                                         // 1  switch it on
+
+define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+persistent table zmp_so_hdr
+draft table zmp_so_hdr_d                            // 2  Ctrl+1 generates the table
+lock master
+total etag LastChangedAt                            // 3  required with draft
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  association _Item { create; with draft; }         // 4  on every association
+
+  draft action Edit;                                // 5  framework-implemented
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare { validation validateCustomer; }
+}`,
+drProj: R`
+projection;
+strict ( 2 );
+use draft;
+
+define behavior for ZMP_C_SalesOrderTP alias SalesOrder
+use etag
+{
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
+  use association _Item { create; with draft; }
+}`,
+
+usBdef: R`
+managed implementation in class zbp_mp_r_salesordertp unique;
+strict ( 2 );
+
+define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+with unmanaged save                 // replaces persistent table
+lock master
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create; update; delete;
+  ...
+}`,
+usAbap: R`
+CLASS lsc_zmp_r_salesordertp DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+    METHODS save_modified REDEFINITION.
+ENDCLASS.
+
+CLASS lsc_zmp_r_salesordertp IMPLEMENTATION.
+  METHOD save_modified.
+    " create, update and delete hold everything RAP buffered in this LUW
+    LOOP AT create-salesorder INTO DATA(new_order).
+      zcl_mp_so_api=>create( VALUE #( uuid     = new_order-SalesOrderUUID
+                                       customer = new_order-SoldToParty
+                                       doc_type = new_order-SalesOrderType ) ).
+    ENDLOOP.
+
+    LOOP AT update-salesorder INTO DATA(changed).
+      " %control marks only the fields that really changed
+      IF changed-%control-RequestedDeliveryDate = if_abap_behv=>mk-on.
+        zcl_mp_so_api=>change_delivery_date( uuid = changed-SalesOrderUUID
+                                              date = changed-RequestedDeliveryDate ).
+      ENDIF.
+    ENDLOOP.
+
+    LOOP AT delete-salesorder INTO DATA(removed).
+      zcl_mp_so_api=>delete( removed-SalesOrderUUID ).
+    ENDLOOP.
+    " no COMMIT WORK: RAP commits the LUW after this method
+  ENDMETHOD.
+ENDCLASS.`,
+
+umBdef: R`
+unmanaged implementation in class zbp_mp_r_legacyorder unique;
+strict ( 2 );
+
+define behavior for ZMP_R_LegacyOrder alias Order
+lock master
+authorization master ( instance )
+etag master LastChangedAt
+{
+  create; update; delete;
+  field ( readonly ) OrderID;
+}`,
+umAbap: R`
+" handler: you implement create, update, delete, read and lock yourself
+METHOD create.
+  LOOP AT entities INTO DATA(entity).
+    " legacy API keeps its own buffer; it returns the new number
+    DATA(order_id) = zcl_mp_legacy_order=>get( )->create( CORRESPONDING #( entity ) ).
+    INSERT VALUE #( %cid = entity-%cid  OrderID = order_id ) INTO TABLE mapped-order.
+  ENDLOOP.
+ENDMETHOD.
+
+METHOD lock.
+  TRY.
+      DATA(lock) = cl_abap_lock_object_factory=>get_instance( iv_name = 'EZMP_ORDER' ).
+      LOOP AT keys INTO DATA(key).
+        lock->enqueue( it_parameter = VALUE #( ( name = 'ORDER_ID' value = REF #( key-OrderID ) ) ) ).
+      ENDLOOP.
+    CATCH cx_abap_foreign_lock cx_abap_lock_failure.
+      failed-order = VALUE #( FOR k IN keys ( %key = k-%key  %fail-cause = if_abap_behv=>cause-locked ) ).
+  ENDTRY.
+ENDMETHOD.
+
+" saver: finalize → check_before_save → save → cleanup
+METHOD check_before_save.
+  zcl_mp_legacy_order=>get( )->check( IMPORTING messages = DATA(messages) ).
+  " map errors to failed-order / reported-order
+ENDMETHOD.
+
+METHOD save.
+  zcl_mp_legacy_order=>get( )->save( ).      " writes, but must not COMMIT
+ENDMETHOD.
+
+METHOD cleanup.
+  zcl_mp_legacy_order=>get( )->reset( ).
+ENDMETHOD.`,
+
+evBdef: R`
+define behavior for ZMP_R_SalesOrderTP alias SalesOrder
+persistent table zmp_so_hdr
+with additional save
+...
+{
+  ...
+  event OrderReleased parameter ZMP_A_OrderReleased;
+}`,
+evAbap: R`
+CLASS lsc_zmp_r_salesordertp DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+    METHODS save_modified REDEFINITION.
+ENDCLASS.
+
+CLASS lsc_zmp_r_salesordertp IMPLEMENTATION.
+  METHOD save_modified.
+    " managed has already written the tables; add your extra work here
+    DATA released TYPE TABLE FOR EVENT zmp_r_salesordertp~OrderReleased.
+
+    LOOP AT update-salesorder INTO DATA(o)
+         WHERE %control-OverallStatus = if_abap_behv=>mk-on AND OverallStatus = 'R'.
+      APPEND VALUE #( SalesOrderUUID = o-SalesOrderUUID
+                      %param         = VALUE #( NewStatus = o-OverallStatus ) ) TO released.
+    ENDLOOP.
+
+    IF released IS NOT INITIAL.
+      RAISE ENTITY EVENT zmp_r_salesordertp~OrderReleased FROM released.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.`,
+evCons: R`
+" consumer, e.g. send a mail or start a follow-up, runs after the commit
+CLASS zcl_mp_so_event_handler DEFINITION PUBLIC ABSTRACT FINAL
+  FOR EVENTS OF zmp_r_salesordertp.
+ENDCLASS.
+CLASS zcl_mp_so_event_handler IMPLEMENTATION.
+ENDCLASS.
+
+" Local Types
+CLASS lcl_handler DEFINITION INHERITING FROM cl_abap_behavior_event_handler.
+  PRIVATE SECTION.
+    METHODS on_released FOR ENTITY EVENT
+      released FOR SalesOrder~OrderReleased.
+ENDCLASS.
+
+CLASS lcl_handler IMPLEMENTATION.
+  METHOD on_released.
+    LOOP AT released INTO DATA(r).
+      " r-SalesOrderUUID, r-%param-NewStatus
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.`,
+
+emlRead: R`
+READ ENTITIES OF zmp_r_salesordertp
+  ENTITY SalesOrder
+    FIELDS ( SalesOrderID SoldToParty OverallStatus )
+    WITH VALUE #( ( SalesOrderUUID = order_uuid ) )
+    RESULT DATA(orders)
+  ENTITY SalesOrder BY \_Item
+    ALL FIELDS
+    WITH VALUE #( ( SalesOrderUUID = order_uuid ) )
+    RESULT DATA(items)
+  FAILED DATA(failed).
+
+" no %is_draft given = active instance`,
+emlCreate: R`
+MODIFY ENTITIES OF zmp_r_salesordertp
+  ENTITY SalesOrder
+    CREATE FIELDS ( SoldToParty SalesOrderType Currency )
+      WITH VALUE #( ( %cid           = 'ORDER1'
+                      SoldToParty    = '0010100001'
+                      SalesOrderType = 'ZOR'
+                      Currency       = 'INR' ) )
+    CREATE BY \_Item
+      FIELDS ( Material Quantity Unit NetPrice Currency )
+      WITH VALUE #( ( %cid_ref = 'ORDER1'
+                      %target  = VALUE #(
+                        ( %cid = 'ITEM1' Material = 'SOLVO-X' Quantity = 500
+                          Unit = 'L' NetPrice = '240.00' Currency = 'INR' ) ) ) )
+  MAPPED   DATA(mapped)
+  FAILED   DATA(failed)
+  REPORTED DATA(reported).
+
+" mapped-salesorder[ 1 ]-SalesOrderUUID is the new key`,
+emlUpd: R`
+MODIFY ENTITIES OF zmp_r_salesordertp
+  ENTITY SalesOrder
+    UPDATE FIELDS ( RequestedDeliveryDate )
+    WITH VALUE #( ( SalesOrderUUID        = order_uuid
+                    RequestedDeliveryDate = '20261130' ) )
+  ENTITY Item
+    DELETE FROM VALUE #( ( ItemUUID = item_uuid ) )
+  FAILED   DATA(failed)
+  REPORTED DATA(reported).
+
+" UPDATE FIELDS ( ... ) sets %control for you.
+" UPDATE SET FIELDS WITH ... writes every non-initial field.`,
+emlExec: R`
+MODIFY ENTITIES OF zmp_r_salesordertp
+  ENTITY SalesOrder
+    EXECUTE cancelOrder
+    FROM VALUE #( ( SalesOrderUUID = order_uuid
+                    %param = VALUE #( ReasonCode = '02'
+                                      Note       = 'Customer request' ) ) )
+  RESULT   DATA(result)
+  FAILED   DATA(failed)
+  REPORTED DATA(reported).`,
+emlCommit: R`
+IF failed IS NOT INITIAL.
+  ROLLBACK ENTITIES.
+  RETURN.
+ENDIF.
+
+COMMIT ENTITIES
+  RESPONSE OF zmp_r_salesordertp
+    FAILED   DATA(commit_failed)
+    REPORTED DATA(commit_reported).
+
+IF sy-subrc <> 0.
+  LOOP AT commit_reported-salesorder INTO DATA(r).
+    DATA(text) = r-%msg->if_message~get_text( ).
+  ENDLOOP.
+ENDIF.
+
+" Only outside the BO: never COMMIT ENTITIES in a handler or saver.`,
+emlTypes: R`
+DATA create_rows  TYPE TABLE FOR CREATE zmp_r_salesordertp.
+DATA item_rows    TYPE TABLE FOR CREATE zmp_r_salesordertp\_Item.
+DATA update_rows  TYPE TABLE FOR UPDATE zmp_r_salesordertp\\Item.
+DATA read_result  TYPE TABLE FOR READ RESULT zmp_r_salesordertp.
+DATA action_keys  TYPE TABLE FOR ACTION IMPORT zmp_r_salesordertp~cancelOrder.
+DATA one_order    TYPE STRUCTURE FOR READ RESULT zmp_r_salesordertp.
+
+DATA failed       TYPE RESPONSE FOR FAILED zmp_r_salesordertp.
+DATA reported     TYPE RESPONSE FOR REPORTED EARLY zmp_r_salesordertp.
+DATA mapped       TYPE RESPONSE FOR MAPPED EARLY zmp_r_salesordertp.
+
+" \_Assoc = by association, \\Alias = a child entity, ~name = action / event`,
+
+testRules: R`
+" 1. keep the rule in a plain class: no RAP types, trivial to test
+CLASS zcl_mp_so_rules DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    METHODS can_release
+      IMPORTING status        TYPE zmp_so_hdr-overall_status
+      RETURNING VALUE(result) TYPE abap_bool.
+ENDCLASS.
+
+CLASS zcl_mp_so_rules IMPLEMENTATION.
+  METHOD can_release.
+    result = xsdbool( status = 'O' ).
+  ENDMETHOD.
+ENDCLASS.
+
+" Test Classes tab
+CLASS ltc_rules DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    METHODS open_order_can_be_released FOR TESTING.
+    METHODS released_order_cannot      FOR TESTING.
+ENDCLASS.
+
+CLASS ltc_rules IMPLEMENTATION.
+  METHOD open_order_can_be_released.
+    cl_abap_unit_assert=>assert_true( NEW zcl_mp_so_rules( )->can_release( 'O' ) ).
+  ENDMETHOD.
+  METHOD released_order_cannot.
+    cl_abap_unit_assert=>assert_false( NEW zcl_mp_so_rules( )->can_release( 'R' ) ).
+  ENDMETHOD.
+ENDCLASS.`,
+testHandler: R`
+" 2. test a handler method directly (Test Classes tab of the behaviour pool)
+CLASS ltc_handler DEFINITION DEFERRED.
+CLASS lhc_salesorder DEFINITION LOCAL FRIENDS ltc_handler.
+
+CLASS ltc_handler DEFINITION FINAL FOR TESTING DURATION SHORT RISK LEVEL HARMLESS.
+  PRIVATE SECTION.
+    CLASS-DATA sql_env TYPE REF TO if_osql_test_environment.
+    DATA cut TYPE REF TO lhc_salesorder.
+    CLASS-METHODS class_setup.
+    CLASS-METHODS class_teardown.
+    METHODS setup.
+    METHODS unknown_customer_rejected FOR TESTING.
+ENDCLASS.
+
+CLASS ltc_handler IMPLEMENTATION.
+  METHOD class_setup.
+    " the customer check SELECTs from this view: double it
+    sql_env = cl_osql_test_environment=>create(
+                i_dependency_list = VALUE #( ( 'ZMP_I_CUSTOMERVH' ) ) ).
+  ENDMETHOD.
+  METHOD class_teardown.
+    sql_env->destroy( ).
+  ENDMETHOD.
+  METHOD setup.
+    sql_env->clear_doubles( ).
+    CREATE OBJECT cut FOR TESTING.
+  ENDMETHOD.
+  METHOD unknown_customer_rejected.
+    " arrange the order in a doubled transactional buffer
+    " (cl_botd_txbufdbl_bo_test_env), then call the handler:
+    DATA failed   TYPE RESPONSE FOR FAILED LATE zmp_r_salesordertp.
+    DATA reported TYPE RESPONSE FOR REPORTED LATE zmp_r_salesordertp.
+    cut->validatecustomer( EXPORTING keys     = VALUE #( ( SalesOrderUUID = test_uuid ) )
+                           CHANGING  failed   = failed
+                                     reported = reported ).
+    cl_abap_unit_assert=>assert_not_initial( failed-salesorder ).
+  ENDMETHOD.
+ENDCLASS.`
+};
+
+/* ---------------- kitchen ---------------- */
+const LAYERS = [
+  {n:"Database tables", o:"zmp_so_hdr · zmp_so_itm", l:"db", adt:"New › Other ABAP Repository Object › Database Table",
+   d:"Own tables with client, a UUID key and admin fields typed with the abp_* data elements, so the framework fills created/changed stamps automatically. Draft tables are generated later from the BDEF.", code:["tables","ddl"]},
+  {n:"BO data model (R_ views)", o:"ZMP_R_SalesOrderTP · ZMP_R_SalesOrderItemTP", l:"bo", adt:"New › Data Definition › template Define Root View Entity",
+   d:"Root view entity plus children, joined by composition and association to parent. Elements get readable CamelCase names. This is the transactional base other BOs and reports may reuse.", code:["cdsRoot","ddl"]},
+  {n:"Access control (DCL)", o:"ZMP_R_SALESORDERTP role", l:"bo", adt:"New › Access Control",
+   d:"Row-level read authorization, usually mapped to a PFCG authorization object with pfcg_auth. Required because the views say authorizationCheck: #CHECK.", code:["authDcl","ddl"]},
+  {n:"Base behaviour definition", o:"ZMP_R_SalesOrderTP (.bdef)", l:"bo", adt:"Right-click the root view › New Behavior Definition",
+   d:"Implementation type, CRUD, draft, locking, etags, field properties, determinations, validations, actions, mapping to the table. One BDEF covers the whole composition tree.", code:["bdef","ddl"]},
+  {n:"Behaviour pool", o:"ZBP_MP_R_SALESORDERTP", l:"bo", adt:"Ctrl+1 on the class name in the BDEF",
+   d:"A global class that stays empty. The code lives in its Local Types: one handler class per entity (lhc_) and one saver class (lsc_).", code:["pool","abap"]},
+  {n:"Projection views (C_)", o:"ZMP_C_SalesOrderTP · ZMP_C_SalesOrderItemTP", l:"proj", adt:"New › Data Definition › template Define Projection View",
+   d:"The slice of the BO one app needs. Adds search, value helps and texts. provider contract transactional_query marks it as a transactional projection; compositions are redirected to the child projections.", code:["projRoot","ddl"]},
+  {n:"Projection BDEF and metadata extension", o:"ZMP_C_SalesOrderTP (.bdef + .ddlx)", l:"proj", adt:"Right-click the projection › New Behavior Definition / New Metadata Extension",
+   d:"The projection BDEF re-exposes what this app may use (use create, use action…). The metadata extension holds the @UI annotations so the view stays readable.", code:["projBdef","ddl"]},
+  {n:"Service definition", o:"ZMP_UI_SO", l:"svc", adt:"Right-click the projection › New Service Definition",
+   d:"Lists the exposed entities and their external names, including every value help entity the UI uses.", code:["service","ddl"]},
+  {n:"Service binding", o:"ZMP_UI_SO_O4 · ZMP_API_SO_O4", l:"svc", adt:"Right-click the service definition › New Service Binding",
+   d:"Picks protocol and purpose: OData V4 UI for Fiori elements, OData V4 Web API for integration. Publish, then Preview. Keep UI and API bindings separate so draft and @UI stay out of the integration contract.", code:null}
+];
+let layerSel = 3;
+function renderStack(){
+  $("#stack").innerHTML = LAYERS.map((x,i) => `<button class="layer" data-l="${x.l}" data-i="${i}" aria-pressed="${i===layerSel}"><span class="ix">${String(i+1).padStart(2,"0")}</span><span><b>${x.n}</b><small>${esc(x.o)}</small></span></button>`).join("");
+  const x = LAYERS[layerSel];
+  $("#layerinfo").innerHTML = `<div class="eyebrow">${String(layerSel+1).padStart(2,"0")} · ${x.n}</div><h3>${esc(x.o)}</h3><p>${x.d}</p><p class="muted"><b>Create in ADT:</b> ${x.adt}</p>${x.code ? `<details><summary style="cursor:pointer;font-weight:600">Show the code</summary><div style="margin-top:10px">${codebox("", x.code[1], C[x.code[0]])}</div></details>` : ""}`;
+  $("#layerinfo").querySelector("details")?.addEventListener("toggle", () => addCopy($("#layerinfo")));
+}
+$("#stack").addEventListener("click", e => { const b = e.target.closest(".layer"); if (b){ layerSel = +b.dataset.i; renderStack(); }});
+
+/* ---------------- chooser ---------------- */
+function renderVerdict(){
+  const q1 = document.querySelector("input[name=q1]:checked").value;
+  const q2 = document.querySelector("input[name=q2]:checked").value;
+  const q3 = document.querySelector("input[name=q3]:checked").value;
+  $("#q2").disabled = q1 !== "own";
+  let name, why, head, recipe;
+  if (q1 === "legacy"){ name="Unmanaged"; why="The legacy API already buffers and locks across calls. A second RAP buffer would hold a divergent copy of the same data, so you implement create, update, delete, read, lock and the saver yourself."; head="unmanaged implementation in class zbp_mp_r_legacyorder unique;"; recipe="unmanaged"; }
+  else if (q1 === "api"){ name="Managed with unmanaged save"; why="RAP keeps the buffer, draft, locking, determinations and validations. Only the final write is yours: save_modified calls the API once per entity and operation."; head="managed implementation in class zbp_mp_r_salesordertp unique;\n...\ndefine behavior for ZMP_R_SalesOrderTP alias SalesOrder\nwith unmanaged save"; recipe="unmsave"; }
+  else if (q2 === "yes"){ name="Managed with additional save"; why="RAP writes your tables, then calls save_modified so you can raise business events, write a change log or queue an outbound call in the same LUW."; head="managed implementation in class zbp_mp_r_salesordertp unique;\n...\ndefine behavior for ZMP_R_SalesOrderTP alias SalesOrder\npersistent table zmp_so_hdr\nwith additional save"; recipe="events"; }
+  else { name="Managed"; why="RAP does create, update, delete, locking, etags, numbering with UUIDs and persistence. You add rules: determinations, validations, actions."; head="managed implementation in class zbp_mp_r_salesordertp unique;"; recipe="defaults"; }
+  const draft = q3 === "yes";
+  head = head.replace(" unique;", " unique;\nstrict ( 2 );" + (draft ? "\nwith draft;" : ""));
+  $("#verdict").innerHTML = `<div class="eyebrow">Use</div><div class="big">${name}${draft ? " + draft" : ""}</div><p>${why}</p>
+    <p class="muted">${draft ? "Draft on the UI binding only. The API binding for machines should stay draft-free." : "No draft: each request saves straight away. Fine for APIs and one-step changes."}</p>
+    ${codebox("BDEF header", "ddl", head)}
+    <p><a href="#r-${recipe}" data-r="${recipe}" class="jump">Open the matching recipe →</a></p>`;
+}
+document.querySelectorAll("#choose input").forEach(i => i.addEventListener("change", renderVerdict));
+
+/* ---------------- base recipe ---------------- */
+const STEPS = [
+  {t:"Tables", l:"db", p:"Create the header and item tables. Use the <code>abp_*</code> data elements for admin fields; managed RAP fills them through the @Semantics annotations on the view.", c:[["zmp_so_hdr, zmp_so_itm","ddl","tables"]], tip:"Use <code>sysuuid_x16</code> UUID keys with managed numbering. A readable document number goes in a separate field (see the numbering recipe)."},
+  {t:"BO views", l:"bo", p:"Root view entity with a composition to the items, and the item view with an association to parent. Name elements the way business users talk.", c:[["ZMP_R_SalesOrderTP","ddl","cdsRoot"],["ZMP_R_SalesOrderItemTP","ddl","cdsItem"]], tip:"Activate the root and child together: they reference each other."},
+  {t:"Behaviour definition", l:"bo", p:"Right-click the root view › New Behavior Definition, choose Managed. Add draft, etags, readonly fields and the mapping.", c:[["ZMP_R_SalesOrderTP.bdef","ddl","bdef"]], tip:"After saving, put the cursor on <code>zmp_so_hdr_d</code> and press Ctrl+1 to generate each draft table."},
+  {t:"Behaviour pool", l:"bo", p:"Ctrl+1 on <code>zbp_mp_r_salesordertp</code> creates the class with method stubs for every determination, validation and authorization you declared.", c:[["ZBP_MP_R_SALESORDERTP","abap","pool"]], tip:"When you add something to the BDEF later, Ctrl+1 in the BDEF adds the missing method stubs."},
+  {t:"Projection views", l:"proj", p:"One projection per entity. Add search, the customer value help and the text. Redirect the composition to the child projection.", c:[["ZMP_C_SalesOrderTP and item","ddl","projRoot"]], tip:"Annotations that belong to this app (value helps, search) go here, not in the R_ views."},
+  {t:"Projection BDEF", l:"proj", p:"Right-click the root projection › New Behavior Definition. Re-expose everything this app may call, including the draft actions.", c:[["ZMP_C_SalesOrderTP.bdef","ddl","projBdef"]], tip:"Anything not listed with <code>use</code> is invisible to the service, even if the base BDEF has it."},
+  {t:"Metadata extension", l:"proj", p:"Columns, filter fields, the header and the object page sections. Needs <code>@Metadata.allowExtensions: true</code> on the projection.", c:[["ZMP_C_SalesOrderTP.ddlx","ddl","mde"]], tip:"Add a second MDE for the item projection with its <code>@UI.lineItem</code> columns."},
+  {t:"Service and binding", l:"svc", p:"Create the service definition, then a binding of type OData V4 – UI. Publish it, select SalesOrder and click Preview.", c:[["ZMP_UI_SO","ddl","service"]], tip:"If Publish is unavailable on-premise, publish the service group in <code>/IWFND/V4_ADMIN</code>. The URL in the binding is what the Fiori generator connects to."}
+];
+let stepSel = 0;
+function renderSteps(){
+  $("#steplist").innerHTML = STEPS.map((s,i) => `<li><button data-l="${s.l}" data-i="${i}" aria-pressed="${i===stepSel}">${s.t}</button></li>`).join("");
+  const s = STEPS[stepSel];
+  $("#stepbody").innerHTML = `<div class="eyebrow">Step ${stepSel+1} of ${STEPS.length}</div><h3>${s.t}</h3><p>${s.p}</p>
+    ${s.c.map(c => codebox(c[0], c[1], C[c[2]])).join("")}
+    <div class="callout">${s.tip}</div>
+    <div class="stepnav"><button class="btn" id="sprev" ${stepSel===0?"disabled":""}>← Previous</button><button class="btn" id="snext" ${stepSel===STEPS.length-1?"disabled":""}>Next →</button></div>`;
+  addCopy($("#stepbody"));
+  $("#sprev").onclick = () => { stepSel--; renderSteps(); };
+  $("#snext").onclick = () => { stepSel++; renderSteps(); };
+}
+$("#steplist").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ stepSel = +b.dataset.i; renderSteps(); }});
+
+/* ---------------- anatomy ---------------- */
+const ANA = [
+  ["managed implementation in class zbp_mp_r_salesordertp unique;","Implementation type and behaviour pool","<b>managed</b> means RAP handles CRUD, locks and persistence. <b>unique</b> means this BDEF has exactly one behaviour pool. Alternatives: unmanaged, or managed with additional / unmanaged save on the entity."],
+  ["strict ( 2 );","Strict mode","Turns on the strictest syntax checks. New BDEFs should always use it; later releases make the same rules mandatory, and fixing an old BDEF afterwards is painful."],
+  ["with draft;","Draft","Edits are kept in draft tables until the user activates them. Gives resumable editing, exclusive locks with timeout, and validation while typing."],
+  [""],
+  ["define behavior for ZMP_R_SalesOrderTP alias SalesOrder","Entity and alias","Behaviour for one CDS entity. The alias is what you write in EML (<code>ENTITY SalesOrder</code>), in method names (<code>SalesOrder~validateCustomer</code>) and in responses (<code>failed-salesorder</code>)."],
+  ["persistent table zmp_so_hdr","Persistent table","Where managed RAP writes active data. Element names map to columns through the mapping block."],
+  ["draft table zmp_so_hdr_d","Draft table","Holds draft rows, with a <code>%admin</code> include for draft administration. Generate it with Ctrl+1 and regenerate it whenever you add a field."],
+  ["lock master","Locking","The root owns the lock for the whole tree. Children declare <code>lock dependent by _SalesOrder</code>. Managed creates and uses the lock object for you."],
+  ["total etag LastChangedAt","Total etag","Changes on any part of the tree update this field. Draft uses it to detect that the active document changed while a draft existed. Required with draft."],
+  ["authorization master ( instance )","Authorization","The root decides authorization for the tree. <b>instance</b> calls <code>get_instance_authorizations</code> per document; add <b>global</b> for checks such as create that don't depend on a row."],
+  ["etag master LocalLastChangedAt","Etag (optimistic lock)","Sent to the client and checked on every change (If-Match). If someone else changed the document in between, the request fails instead of overwriting."],
+  ["{"],
+  ["  create; update; delete;","Standard operations","Each one has to be declared to exist. Add <code>( features : instance )</code> to switch one off per document, or <code>( precheck )</code> to reject early."],
+  [""],
+  ["  field ( readonly, numbering : managed ) SalesOrderUUID;","Managed numbering","RAP generates the UUID key on create. Numbering fields must be readonly."],
+  ["  field ( readonly ) SalesOrderID, OverallStatus, NetAmount;","Read-only fields","Fields the client may never set: keys, admin fields, calculated values, statuses that only actions change. Variants: <code>readonly : update</code> (editable on create only)."],
+  ["  field ( mandatory ) SoldToParty, SalesOrderType;","Mandatory fields","Shown as required in the UI. Back business-critical rules with a validation as well."],
+  [""],
+  ["  association _Item { create; with draft; }","Create by association","Items can only be created through the header. <code>with draft</code> keeps header and items in the same draft."],
+  [""],
+  ["  determination setInitialValues on modify { create; }","Determination","Sets data in reaction to a change. Triggers: <code>create</code>, <code>update</code>, <code>delete</code> (children only), or <code>field X</code>. <code>on modify</code> runs immediately; <code>on save</code> runs in finalize."],
+  ["  validation validateCustomer on save { create; field SoldToParty; }","Validation","Checks data and rejects with failed and reported. Always <code>on save</code>. Never changes data."],
+  ["  action ( features : instance ) releaseOrder result [1] $self;","Action","Changes state on request. <code>result [1] $self</code> returns the changed document so the UI refreshes. Feature control greys out the button."],
+  ["  action cancelOrder parameter ZMP_A_CancelOrder result [1] $self;","Action with parameter","The abstract entity becomes a dialog in Fiori elements. Values arrive in <code>keys[ ]-%param</code>."],
+  ["  internal action recalcTotal;","Internal action","Callable only from your own code with IN LOCAL MODE. Not exposed in any service."],
+  [""],
+  ["  draft action Edit;","Draft actions","Implemented by the framework. In strict mode you declare them explicitly: Edit, Activate optimized, Discard, Resume."],
+  ["  draft action Activate optimized;","Activate optimized","Copies the draft to the active document and runs the save sequence. <b>optimized</b> skips determinations and validations that already ran in Prepare."],
+  ["  draft action Discard;", null],
+  ["  draft action Resume;", null],
+  ["  draft determine action Prepare { validation validateCustomer; }","Prepare","Runs the listed validations against the draft before activation, so errors show while the user is still editing. A validation not listed here only runs at activation."],
+  [""],
+  ["  mapping for zmp_so_hdr { SalesOrderUUID = so_uuid; ... }","Mapping","Links CDS element names to table columns. A field missing from the mapping is not saved."],
+  ["}"],
+  [""],
+  ["define behavior for ZMP_R_SalesOrderItemTP alias Item","Child entity","Same structure, but locking, authorization and draft are delegated to the root."],
+  ["lock dependent by _SalesOrder","Dependent locking","Locking an item locks its header. Requires the association to parent."],
+  ["authorization dependent by _SalesOrder","Dependent authorization","Item changes are authorized as an update of the header."],
+  ["{ update; delete; ... }", null]
+];
+let anaSel = 19;
+function renderAna(){
+  $("#bdef").innerHTML = ANA.map((l,i) => {
+    const txt = hl(l[0] || " ", "ddl");
+    return l[1] ? `<button class="ln" data-i="${i}" aria-pressed="${i===anaSel}">${txt}</button>` : `<div class="ln">${txt}</div>`;
+  }).join("");
+  const a = ANA[anaSel];
+  $("#anote").innerHTML = `<div class="eyebrow">${a[1]}</div><div class="kw">${esc(a[0].trim())}</div><p>${a[2]}</p>`;
+}
+$("#bdef").addEventListener("click", e => { const b = e.target.closest("button.ln"); if (b){ anaSel = +b.dataset.i; renderAna(); }});
+
+/* ---------------- recipes ---------------- */
+const CATS = ["All","Behaviour","Actions","UI","Numbering","Security","Draft","Save & integrate","Testing"];
+const RECIPES = [
+  {id:"defaults", t:"Default values on create", cat:"Behaviour", lvl:1, touch:["BDEF","Behaviour pool"],
+   when:"Fill status, order type and currency the moment the user clicks Create, so the object page opens prefilled.",
+   ingr:["<code>determination … on modify { create; }</code>","A handler method <code>FOR DETERMINE ON MODIFY</code>"],
+   steps:["Declare the determination in the base BDEF.","Ctrl+1 on its name to generate the method.","Read the new instances IN LOCAL MODE and keep only the ones with empty fields.","Write the defaults with MODIFY … UPDATE FIELDS, keyed by <code>%tky</code>."],
+   code:[["BDEF","ddl","defBdef"],["Behaviour pool","abap","defAbap"]],
+   taste:"Preview the binding, click Create. Status shows O, type ZOR and currency INR before you type anything.",
+   watch:["Never overwrite what the user typed: filter on initial fields first.","Determinations set data only. They never fill <code>failed</code>."]},
+  {id:"totals", t:"Item amounts and a header total", cat:"Behaviour", lvl:2, touch:["BDEF (item + root)","Behaviour pool","Projection BDEF"],
+   when:"Quantity × price on each item, summed into the header, refreshed on screen as the user types.",
+   ingr:["Item determination on <code>field Quantity, NetPrice</code>","Root <code>internal action recalcTotal</code>","Item side effects pointing at <code>_SalesOrder.NetAmount</code>","<code>use side effects;</code> in the projection"],
+   steps:["Add the determination and side effects to the item behaviour.","Add the internal action to the root.","In the item handler compute NetAmount, then execute recalcTotal once per header.","In recalcTotal read the items BY association and sum them.","Switch on side effects in the projection BDEF."],
+   code:[["BDEF","ddl","totBdef"],["Item handler","abap","totItem"],["Root handler","abap","totRoot"]],
+   taste:"In a draft, change an item quantity and tab out. The item amount and the header total update without Save.",
+   watch:["Deleting an item does not fire this item determination. Either recalculate from the header explicitly, or don't store the total at all and sum <code>_Item</code> in a CDS view.","Keep side effects narrow: <code>affects $self</code> on every field means a round trip per keystroke."]},
+  {id:"validate", t:"Validate input with field-level messages", cat:"Behaviour", lvl:1, touch:["BDEF","Behaviour pool","Message class"],
+   when:"Reject an unknown customer and point the user at the exact field, while they are still editing the draft.",
+   ingr:["<code>validation … on save { create; field SoldToParty; }</code>","The validation listed in <code>Prepare</code>","Message class <code>ZMP_SO</code>, message 001: Customer &amp;1 does not exist"],
+   steps:["Declare the validation and add it to Prepare.","Read the orders, check all customers with one SELECT.","For each order, first append an empty entry with the state area to clear an old message.","On failure fill <code>failed</code> and <code>reported</code> with <code>%element</code> and <code>%state_area</code>."],
+   code:[["BDEF","ddl","valBdef"],["Behaviour pool","abap","valAbap"]],
+   taste:"Enter customer 9999999999 and click Save. The field is outlined red and the message names it. Fix it: the message disappears.",
+   watch:["Without <code>%element</code> the message floats with no field. Without <code>%state_area</code> messages pile up.","No authorization checks here; those belong in the authorization methods.","Validations never change data."]},
+  {id:"release", t:"Instance action with an enabled/disabled button", cat:"Actions", lvl:2, touch:["BDEF","Projection BDEF","Metadata extension","Behaviour pool"],
+   when:"A Release button that is active only for open orders and sets the status to R.",
+   ingr:["<code>action ( features : instance ) releaseOrder result [1] $self;</code>","<code>get_instance_features</code>","<code>@UI.lineItem</code> and <code>@UI.identification</code> with <code>#FOR_ACTION</code>"],
+   steps:["Declare the action and instance features for delete.","Re-expose it with <code>use action releaseOrder;</code>.","Add the button annotations to the MDE; <code>dataAction</code> is the action name, case-sensitive.","Implement the action: re-check the status, update, return <code>$self</code>.","Implement <code>get_instance_features</code>."],
+   code:[["BDEF","ddl","relBdef"],["Metadata extension","ddl","relMde"],["Behaviour pool","abap","relAbap"]],
+   taste:"Select an open order: Release is active. After releasing, the row shows R and the button turns grey; Delete does too.",
+   watch:["Feature control is a UI hint. Anyone can call the action through OData, so the action must check the status itself.","Button missing? Check <code>use action</code> in the projection and the <code>dataAction</code> spelling."]},
+  {id:"cancel", t:"Action with a popup for parameters", cat:"Actions", lvl:2, touch:["Abstract entity","BDEF","Behaviour pool"],
+   when:"Cancel asks for a reason code and a note before it runs.",
+   ingr:["Abstract entity <code>ZMP_A_CancelOrder</code>","<code>action … parameter ZMP_A_CancelOrder result [1] $self;</code>","A <code>CancelReason</code> column on the header"],
+   steps:["Create the abstract entity; labels and value helps there shape the dialog.","Declare the action with the parameter.","Read the values from <code>k-%param</code> in the handler.","Expose it in the projection and add a button annotation."],
+   code:[["Abstract entity","ddl","canAbs"],["BDEF","ddl","canBdef"],["Behaviour pool","abap","canAbap"]],
+   taste:"Click Cancel: a dialog with Reason and Note opens. Confirm, and the status becomes X with the reason stored.",
+   watch:["To make a dialog field required, newer releases support a behaviour definition on the abstract entity with <code>field ( mandatory : execute )</code>. Otherwise check it in the action.","Use abstract entities, not DDIC structures, for new parameters."]},
+  {id:"copy", t:"Copy an order (factory action)", cat:"Actions", lvl:3, touch:["BDEF","Behaviour pool"],
+   when:"Create a new order with the same customer and items as an existing one.",
+   ingr:["<code>factory action copyOrder [1];</code>","CREATE and CREATE BY \\_Item in one MODIFY","<code>mapped</code> filled from the result"],
+   steps:["Declare the factory action and re-expose it.","Read the source header and its items.","Create the new header with <code>%cid = k-%cid</code> and the items with <code>%cid_ref</code>.","Use <code>k-%param-%is_draft</code> so the copy lands as a draft.","Return the mapping in <code>mapped</code>."],
+   code:[["BDEF","ddl","copyBdef"],["Behaviour pool","abap","copyAbap"]],
+   taste:"Click Copy on an order: the app opens a new draft with the same customer and items, and a new UUID.",
+   watch:["Factory actions return through <code>mapped</code>, not <code>result</code>.","Every created item needs its own unique <code>%cid</code>."]},
+  {id:"flavours", t:"Action and function flavours", cat:"Actions", lvl:1, touch:["BDEF","Behaviour pool"],
+   when:"A quick reference to pick the right construct before you write one.",
+   ingr:["Reference only"], steps:["Pick the row that matches, then follow the matching recipe."],
+   tbl:[["Instance action","action releaseOrder result [1] $self;","Changes the selected documents."],["With parameter","action cancelOrder parameter ZMP_A_CancelOrder result [1] $self;","Dialog built from the abstract entity."],["Factory","factory action copyOrder [1];","Creates new documents from existing ones."],["Static","static action createFromQuote parameter ZMP_A_QuoteRef result [1] $self;","Not bound to a document; toolbar button without selection."],["Internal","internal action recalcTotal;","Only callable IN LOCAL MODE from your own code."],["Function","function getCreditExposure result [1] ZMP_A_CreditExposure;","Read-only. Returns data, changes nothing."],["Determine action","determine action checkOrder { validation validateCustomer; }","Runs listed validations and determinations on demand. Prepare is one."],["Draft actions","draft action Edit; draft action Activate optimized; …","Implemented by the framework; you only declare them."]],
+   code:[["Handler signatures","abap","flavAbap"]],
+   taste:"Element info (F2) on the action name in the BDEF shows the generated import and result types.",
+   watch:["If it only reads, make it a function. An action that changes nothing still forces a lock."]},
+  {id:"fieldctl", t:"Dynamic read-only and mandatory fields", cat:"UI", lvl:2, touch:["BDEF","Behaviour pool"],
+   when:"Customer and delivery date are editable only while the order is open.",
+   ingr:["Static: <code>readonly : update</code>, <code>mandatory : create</code>","Dynamic: <code>field ( features : instance )</code>","<code>%field-…</code> in get_instance_features"],
+   steps:["Use static properties when the rule never depends on data.","For data-dependent rules declare <code>features : instance</code> on the fields.","Set <code>%field-X</code> to unrestricted, read_only or mandatory per document."],
+   code:[["BDEF","ddl","fcBdef"],["Behaviour pool","abap","fcAbap"]],
+   taste:"Open a released order and click Edit: customer and date are display-only. On an open order they are editable.",
+   watch:["Treat mandatory and read-only as UI hints unless you've confirmed your release enforces them at runtime. Back critical rules with a validation.","A field can't be both statically readonly and instance-controlled."]},
+  {id:"numbering", t:"Document numbers from a number range", cat:"Numbering", lvl:2, touch:["BDEF","Behaviour pool","SNRO"],
+   when:"Users need 0000000001-style order numbers, not UUIDs.",
+   ingr:["Number range object <code>ZMP_SO</code> with interval 01 (SNRO)","<code>determination assignOrderNumber on save { create; }</code>","<code>cl_numberrange_runtime=>number_get</code>"],
+   steps:["Create the number range object and interval.","Keep the UUID key; add the determination on save.","Draw a number per new order and update SalesOrderID.","For a number as the key use early numbering; for gap-free numbers use late numbering with adjust_numbers."],
+   code:[["BDEF: three options","ddl","numBdef"],["Behaviour pool (option A)","abap","numAbap"]],
+   taste:"Create and save an order: SalesOrderID shows the next number. A draft shows no number until it is activated.",
+   watch:["Numbers drawn in a determination are lost if the save later fails. Use late numbering when gaps are not allowed.","Determinations can't fill <code>failed</code>: a number range error is reported, and a validation should block the save if the number is still empty."]},
+  {id:"auth", t:"Authorization: who sees and changes what", cat:"Security", lvl:2, touch:["DCL","BDEF","Behaviour pool","SU21 / PFCG"],
+   when:"Users see and change only the order types they are authorized for.",
+   ingr:["Authorization object <code>ZMP_SOTYP</code> with fields ZMP_SOTYP and ACTVT","DCL for the R_ and C_ views","<code>authorization master ( global, instance )</code>"],
+   steps:["Create the authorization object in SU21.","Write a DCL role for the base view; let the projection inherit it.","Switch the BDEF to global and instance authorization.","Check create in global, update/delete/actions per document in instance."],
+   code:[["Access controls","ddl","authDcl"],["BDEF","ddl","authBdef"],["Behaviour pool","abap","authAbap"]],
+   taste:"Log on with a user authorized for type ZOR only. The list shows only ZOR orders; Create works only if ACTVT 01 is granted.",
+   watch:["DCL controls reading; BDEF authorization controls changing. You need both.","<code>PRIVILEGED</code> EML bypasses authorization. Never use it to make a failing check pass.","<code>IN LOCAL MODE</code> also skips it, which is why it belongs only inside the BO."]},
+  {id:"vh", t:"Value helps, dropdowns and texts", cat:"UI", lvl:1, touch:["CDS","Projection view","Service definition"],
+   when:"F4 for customers with search, a dropdown for status, and names shown next to codes.",
+   ingr:["A VH view per lookup, e.g. on released <code>I_Customer</code>","<code>@Consumption.valueHelpDefinition</code> on the projection","<code>@ObjectModel.text.element</code>","Each VH exposed in the service"],
+   steps:["Create the value help views. <code>sizeCategory: #XS</code> turns a VH into a dropdown.","Annotate the projection fields with the value help and the text element.","Expose every value help entity in the service definition.","Choose how code and text appear with <code>@UI.textArrangement</code>."],
+   code:[["Value help views","ddl","vhCds"],["Projection and service","ddl","vhProj"]],
+   taste:"Click the customer field's value help icon: a searchable dialog. The status field is a dropdown showing texts.",
+   watch:["Value help empty or missing? It is almost always not exposed in the service definition.","For the status text, add an association from the BO view to <code>ZMP_I_StatusVH</code> as <code>_Status</code>."]},
+  {id:"virtual", t:"Virtual elements (calculated on read)", cat:"UI", lvl:2, touch:["Projection view","Class"],
+   when:"Show how many days an order has been open without storing it.",
+   ingr:["<code>virtual DaysOpen : abap.int4</code> in the projection","<code>@ObjectModel.virtualElementCalculatedBy</code>","A class implementing <code>if_sadl_exit_calc_element_read</code>"],
+   steps:["Add the virtual element to the projection.","Create the class; request the fields you need in get_calculation_info.","Compute the value in calculate."],
+   code:[["Projection view","ddl","veCds"],["Calculation class","abap","veAbap"]],
+   taste:"The list shows a Days open column with values that change every day.",
+   watch:["You can't filter or sort on a virtual element: it doesn't exist in the database.","For anything SQL can compute, prefer a calculated CDS field. It's faster and filterable."]},
+  {id:"sidefx", t:"Side effects: refresh the right fields", cat:"UI", lvl:1, touch:["BDEF","Projection BDEF"],
+   when:"The UI shows stale values after a change until the user refreshes.",
+   ingr:["A <code>side effects</code> block in the base BDEF","<code>use side effects;</code> in the projection"],
+   steps:["Name the trigger: a field, an action or a determine action.","Name only the targets that really change: fields, an entity, permissions, messages.","Switch on side effects in the projection BDEF."],
+   code:[["BDEF","ddl","seBdef"]],
+   taste:"Change the customer in a draft: the customer name updates immediately. Release an order: the Cancel button state refreshes.",
+   watch:["Without the projection's <code>use side effects;</code> nothing reaches the UI.","Side effects only refresh the screen; the server logic still needs determinations."]},
+  {id:"draft", t:"Add draft to an existing BO", cat:"Draft", lvl:2, touch:["BDEF","Projection BDEF","Draft tables","Behaviour pool"],
+   when:"An existing managed BO without draft needs resumable editing in Fiori elements.",
+   ingr:["<code>with draft;</code>","A draft table per entity","<code>total etag</code>","Draft actions and Prepare"],
+   steps:["Add <code>with draft;</code> and a draft table for each entity; Ctrl+1 generates them.","Add <code>total etag</code> on the root.","Add <code>with draft</code> to every association.","Declare the draft actions and list the validations in Prepare.","Re-expose everything in the projection with <code>use draft;</code>.","In your handlers, replace <code>%key</code> with <code>%tky</code>."],
+   code:[["Base BDEF changes","ddl","drBdef"],["Projection BDEF","ddl","drProj"]],
+   taste:"Edit an order, change a field, close the browser, reopen the app: the draft is still there with your change.",
+   watch:["Every <code>%key</code> left in a handler is a bug: it ignores <code>%is_draft</code>.","Regenerate the draft table after every new field, or activation fails.","Don't use draft on the API binding."]},
+  {id:"unmsave", t:"Wrap a BAPI: managed with unmanaged save", cat:"Save & integrate", lvl:3, touch:["BDEF","Saver class"],
+   when:"Orders must be written by an existing API, but you still want RAP's buffer, draft and validations.",
+   ingr:["<code>with unmanaged save</code> instead of <code>persistent table</code>","A saver class with <code>save_modified</code>","An API that does not commit"],
+   steps:["Replace persistent table with <code>with unmanaged save</code>.","Create the saver class in Local Types.","Loop over create, update and delete per entity and call the API.","Use <code>%control</code> to send only changed fields."],
+   code:[["BDEF","ddl","usBdef"],["Saver","abap","usAbap"]],
+   taste:"Create and save an order in the preview. The API's tables have the new row; no direct writes from RAP.",
+   watch:["The API must not COMMIT WORK or call BAPI_TRANSACTION_COMMIT. RAP commits.","Errors in save_modified come too late. Do the API's checks in a validation or check_before_save.","In ABAP Cloud, BAPIs are not released: wrap them in a released class (tier 2) or use a released API."]},
+  {id:"unmanaged", t:"Fully unmanaged BO over a legacy API", cat:"Save & integrate", lvl:3, touch:["BDEF","Handler","Saver","Lock object"],
+   when:"A legacy application keeps its own buffer and locks across calls, and must remain the only writer.",
+   ingr:["<code>unmanaged implementation …</code>","Handler methods for create, update, delete, read, lock","Saver methods: finalize, check_before_save, save, cleanup","A lock object, e.g. EZMP_ORDER"],
+   steps:["Declare the unmanaged BDEF.","In each handler method, pass the change to the legacy buffer and fill mapped, failed and reported.","Implement lock with the lock object.","In the saver, check, then save without commit, then reset the buffer."],
+   code:[["BDEF","ddl","umBdef"],["Handler and saver","abap","umAbap"]],
+   taste:"Create an order through the preview, then check the legacy tables and that SM12 showed the lock during the edit.",
+   watch:["Choose unmanaged for a legacy buffer, not just because tables exist. Managed works on existing tables.","You implement read too, including reading the buffer for uncommitted changes."]},
+  {id:"events", t:"Additional save and business events", cat:"Save & integrate", lvl:3, touch:["BDEF","Abstract entity","Saver","Event handler class"],
+   when:"Tell other parts of the system when an order is released, after the data is safely saved.",
+   ingr:["<code>with additional save</code>","<code>event OrderReleased parameter ZMP_A_OrderReleased;</code>","<code>RAISE ENTITY EVENT</code> in save_modified","A class <code>FOR EVENTS OF</code> the BO"],
+   steps:["Add additional save and the event to the BDEF.","In save_modified collect the documents whose status became R and raise the event.","Consume it locally with an event handler class, or remotely through an event binding."],
+   code:[["BDEF","ddl","evBdef"],["Saver","abap","evAbap"],["Local consumer","abap","evCons"]],
+   taste:"Release an order and set a breakpoint in on_released: it stops after the save, in its own session.",
+   watch:["Events can only be raised in the save phase.","Local handlers run asynchronously after the commit; don't expect their changes in the same request."]},
+  {id:"eml", t:"Drive the BO from a class or job with EML", cat:"Save & integrate", lvl:2, touch:["Any ABAP class or report"],
+   when:"Create orders from an upload, a background job or another program, with all the BO's rules applied.",
+   ingr:["MODIFY ENTITIES without IN LOCAL MODE","<code>%cid</code> / <code>%cid_ref</code> for deep create","COMMIT ENTITIES"],
+   steps:["Build the create rows with content IDs.","Call MODIFY ENTITIES and check FAILED.","COMMIT ENTITIES and check its response.","Read messages from REPORTED for logging."],
+   code:[["Deep create","abap","emlCreate"],["Commit","abap","emlCommit"]],
+   taste:"Run the class in ADT with F9. The new order shows in the app, with defaults and a number from the determinations.",
+   watch:["Never write to the BO's tables with INSERT or UPDATE: it skips every rule.","Without COMMIT ENTITIES nothing is saved."]},
+  {id:"test", t:"Unit test the behaviour", cat:"Testing", lvl:3, touch:["Test classes","Domain class"],
+   when:"Rules must not break silently when someone changes the BO.",
+   ingr:["Business rules in plain classes","<code>CREATE OBJECT … FOR TESTING</code> for handler classes","SQL and BO test doubles"],
+   steps:["Move the rule into a class with plain inputs and outputs; test it with ABAP Unit.","For handler methods, make the test class a local friend and create the handler FOR TESTING.","Double the data the handler reads: cl_osql_test_environment for SQL, the BO test double for EML reads.","Run with Ctrl+Shift+F10."],
+   code:[["Plain rule class","abap","testRules"],["Handler test skeleton","abap","testHandler"]],
+   taste:"Ctrl+Shift+F10 on the behaviour pool: all tests green, and coverage shows the validation's branches.",
+   watch:["The BO test double classes (<code>cl_botd_txbufdbl_bo_test_env</code>, <code>cl_botd_mockemlapi_bo_test_env</code>) depend on your release; check what yours offers.","Thin handlers make tests easy: read, call the rule class, write back."]}
+];
+let rCat = "All", rSel = "validate", rQ = "";
+const pips = n => `<span class="pips" title="${["","Starter","Main","Chef"][n]}">${[1,2,3].map(i => `<i class="${i<=n?"f":""}"></i>`).join("")}</span>`;
+function renderFilters(){
+  $("#rfilters").innerHTML = CATS.map(c => `<button class="fchip" data-c="${c}" aria-pressed="${c===rCat}">${c}</button>`).join("");
+}
+function renderList(){
+  const q = rQ.toLowerCase();
+  const list = RECIPES.filter(r => (rCat==="All" || r.cat===rCat) && (!q || (r.t+" "+r.when+" "+r.ingr.join(" ")+" "+r.cat).toLowerCase().includes(q)));
+  $("#rlist").innerHTML = list.length ? list.map(r => `<button class="ritem" data-id="${r.id}" aria-pressed="${r.id===rSel}"><b>${r.t}</b>${pips(r.lvl)}<small>${r.cat}</small></button>`).join("") : `<p class="muted">No recipe matches. Try another word.</p>`;
+}
+function renderRecipe(){
+  const r = RECIPES.find(x => x.id===rSel);
+  $("#rcard").innerHTML = `
+    <div class="rhead">
+      <div class="rmeta"><span class="lvl">${pips(r.lvl)} ${["","Starter","Main","Chef"][r.lvl]}</span><span class="muted">·</span><span>${r.cat}</span></div>
+      <h3 style="font-size:clamp(22px,2.6vw,30px)">${r.t}</h3>
+      <p>${r.when}</p>
+      <div class="rmeta"><span class="eyebrow">Touches</span>${r.touch.map(t => `<span class="tagc">${t}</span>`).join("")}</div>
+    </div>
+    <div class="rcols">
+      <div style="display:grid;gap:8px;align-content:start"><div class="eyebrow">Ingredients</div><ul class="ingr">${r.ingr.map(i => `<li><span>${i}</span></li>`).join("")}</ul></div>
+      <div style="display:grid;gap:8px;align-content:start"><div class="eyebrow">Method</div><ol class="method">${r.steps.map(s => `<li>${s}</li>`).join("")}</ol></div>
+    </div>
+    ${r.tbl ? `<div class="tbl scroll"><table><thead><tr><th>Kind</th><th>BDEF</th><th>Use</th></tr></thead><tbody>${r.tbl.map(t => `<tr><td class="k">${t[0]}</td><td class="m">${esc(t[1])}</td><td>${t[2]}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${r.code.map(c => codebox(c[0], c[1], C[c[2]])).join("")}
+    <div class="taste"><div class="eyebrow">Taste test</div><p>${r.taste}</p></div>
+    <div style="display:grid;gap:6px"><div class="eyebrow">Watch out</div><ul class="watch">${r.watch.map(w => `<li>${w}</li>`).join("")}</ul></div>`;
+  addCopy($("#rcard"));
+}
+function pickRecipe(id, scroll){
+  if (!RECIPES.find(x => x.id===id)) return;
+  rSel = id;
+  const r = RECIPES.find(x => x.id===id);
+  if (rCat !== "All" && r.cat !== rCat){ rCat = "All"; renderFilters(); }
+  renderList(); renderRecipe();
+  if (scroll) $("#recipes").scrollIntoView({behavior:"smooth"});
+}
+$("#rfilters").addEventListener("click", e => { const b = e.target.closest(".fchip"); if (!b) return; rCat = b.dataset.c; renderFilters(); renderList(); });
+$("#rlist").addEventListener("click", e => { const b = e.target.closest(".ritem"); if (b) pickRecipe(b.dataset.id, false); });
+$("#rsearch").addEventListener("input", e => { rQ = e.target.value; renderList(); });
+document.addEventListener("click", e => { const a = e.target.closest("a.jump"); if (a){ e.preventDefault(); pickRecipe(a.dataset.r, true); }});
+$("#rcount").textContent = RECIPES.length + " recipes";
+
+/* ---------------- EML ---------------- */
+const EML = [["Read","emlRead"],["Deep create","emlCreate"],["Update & delete","emlUpd"],["Execute action","emlExec"],["Commit","emlCommit"],["Derived types","emlTypes"]];
+let emlSel = 0;
+function renderEml(){
+  $("#emltabs").innerHTML = EML.map((t,i) => `<button role="tab" data-i="${i}" aria-selected="${i===emlSel}">${t[0]}</button>`).join("");
+  $("#emlbody").innerHTML = codebox("", "abap", C[EML[emlSel][1]]);
+  addCopy($("#emlbody"));
+}
+$("#emltabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ emlSel = +b.dataset.i; renderEml(); }});
+const PCT = [
+  ["%tky","Transactional key: key fields plus %is_draft (and %pid). Use it everywhere in a draft BO."],
+  ["%key","Key fields only. Ignores draft; avoid in draft BOs."],
+  ["%cid","Content ID you give a new instance within one request."],
+  ["%cid_ref","Points to a %cid created earlier in the same request, e.g. the parent of new items."],
+  ["%pid","Preliminary ID during late numbering, until adjust_numbers assigns the real key."],
+  ["%is_draft","if_abap_behv=>mk-on for the draft instance, mk-off for the active one."],
+  ["%control","One flag per field: which fields to read or write. UPDATE FIELDS ( … ) sets it for you."],
+  ["%data","All field values as one structure."],
+  ["%param","Action parameters on input, action or function result on output."],
+  ["%target","The child rows in a create-by-association."],
+  ["%msg","The message object (if_abap_behv_message)."],
+  ["%element","Flags the field or fields a message belongs to, so the UI can highlight them."],
+  ["%state_area","Groups state messages so a re-check replaces them instead of adding more."],
+  ["%fail-cause","Why an instance failed: not_found, locked, unauthorized, disabled, conflict, unspecific."],
+  ["%action- %field- %update %delete","Result components of feature control and authorization methods."]
+];
+$("#pct").innerHTML = `<tbody>${PCT.map(p => `<tr><td class="m" style="white-space:nowrap">${p[0]}</td><td>${p[1]}</td></tr>`).join("")}</tbody>`;
+
+/* ---------------- fixes ---------------- */
+const FIX = [
+  ["Action button doesn't appear","Check <code>use action</code> in the projection BDEF and that <code>dataAction</code> in the MDE matches the action name exactly. Then clear the metadata cache or reload the preview."],
+  ["Action button is always grey","<code>get_instance_features</code> returns disabled, or <code>get_instance_authorizations</code> returns unauthorized for that action."],
+  ["Determination never runs","The changed field isn't in its trigger list, or it is <code>on save</code> and you're still in a draft. On-save determinations can also be listed in Prepare."],
+  ["Validation errors show only at Save","The validation isn't listed in <code>draft determine action Prepare</code>."],
+  ["Message shows but no field is highlighted","<code>%element-Field = if_abap_behv=>mk-on</code> is missing. Duplicated messages: add <code>%state_area</code>."],
+  ["Value help is empty or missing","The value help entity isn't exposed in the service definition, or the annotation sits on the base view instead of the projection or MDE."],
+  ["A field doesn't get saved","It's missing from <code>mapping for</code>, it's readonly, or your EML UPDATE didn't include it in FIELDS ( … )."],
+  ["Activation fails after adding a field","The draft table is out of date. Ctrl+1 on the draft table name in the BDEF to regenerate it."],
+  ["Dump BEHAVIOR_ILLEGAL_STATEMENT","COMMIT WORK, ROLLBACK WORK, CALL FUNCTION … IN UPDATE TASK or a BAPI commit inside a handler or saver."],
+  ["“Data has been changed by another user” (412)","The etag field isn't filled. Check the <code>@Semantics.systemDateTime.localInstanceLastChangedAt</code> annotation, the abp_* type and that the field is readonly."],
+  ["Total doesn't refresh on screen","No side effect for it, or <code>use side effects;</code> is missing in the projection BDEF."],
+  ["EML changes from a report don't persist","No COMMIT ENTITIES, or FAILED wasn't checked and the commit was rejected."],
+  ["Same order appears twice or edits the wrong one","Handlers use <code>%key</code> instead of <code>%tky</code>, so draft and active get mixed."],
+  ["Service binding won't publish","On-premise: publish the service group in <code>/IWFND/V4_ADMIN</code>. Check <code>/IWFND/ERROR_LOG</code> for the reason."]
+];
+$("#fixlist").innerHTML = FIX.map(f => `<div class="fix"><div class="sym">${f[0]}</div><p>${f[1]}</p></div>`).join("");
+
+/* ---------------- nav highlight ---------------- */
+const secs = [...document.querySelectorAll("main section, .wrap > section")];
+const links = [...document.querySelectorAll("#bar a")];
+if ("IntersectionObserver" in window){
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ links.forEach(a => { const on = a.getAttribute("href")==="#"+e.target.id; a.classList.toggle("on", on); if (on) a.scrollIntoView({block:"nearest", inline:"nearest"}); }); } }), {rootMargin:"-30% 0px -60% 0px"});
+  secs.forEach(s => io.observe(s));
+}
+
+/* ---------------- boot ---------------- */
+renderStack(); renderVerdict(); renderSteps(); renderAna(); renderFilters(); renderList(); renderRecipe(); renderEml(); addCopy(document);
+const h = (location.hash || "").slice(1);
+if (h.startsWith("r-")) pickRecipe(h.slice(2), true);
+</script>
+
+</body></html>
