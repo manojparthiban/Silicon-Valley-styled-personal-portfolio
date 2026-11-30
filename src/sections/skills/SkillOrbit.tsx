@@ -73,6 +73,9 @@ const SkillOrbit = ({ skills, active }: SkillOrbitProps) => {
     let vPitch = 0;
     let radius = 0;
     let front = -1;
+    // last z-index written per item: z-index changes re-sort the stacking context,
+    // so only touch it when an item actually crosses a depth band
+    const lastZ = new Int16Array(n).fill(-1);
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
@@ -123,7 +126,11 @@ const SkillOrbit = ({ skills, active }: SkillOrbitProps) => {
         const depth = (z2 + 1) / 2;
         el.style.transform = `translate3d(${(x1 * radius).toFixed(1)}px, ${(-y2 * radius).toFixed(1)}px, 0) scale(${(0.5 + depth * 0.55).toFixed(3)})`;
         el.style.opacity = (0.22 + depth * 0.78).toFixed(3);
-        el.style.zIndex = String(Math.round(depth * 100));
+        const band = Math.round(depth * 40);
+        if (band !== lastZ[i]) {
+          lastZ[i] = band;
+          el.style.zIndex = String(band);
+        }
         if (z2 > bestZ) {
           bestZ = z2;
           best = i;

@@ -35,23 +35,42 @@ const Navigation = React.memo(() => {
   /* ── scroll: progress, condensed, hide/show ── */
   useEffect(() => {
     const el = headerRef.current;
+    const progress = el?.querySelector<HTMLElement>(".nav__progress");
     if (!el) return;
     let lastY = window.scrollY;
     let ticking = false;
+    let condensed: boolean | null = null;
+
+    // Scrollable height is measured only when the page resizes, never inside the
+    // scroll handler: reading scrollHeight there forces a synchronous layout per frame.
+    let max = 0;
+    const measure = () => {
+      max = document.documentElement.scrollHeight - window.innerHeight;
+    };
+    measure();
+    const sizeObserver = new ResizeObserver(measure);
+    sizeObserver.observe(document.body);
+
+    // reads the class (not a cached flag): nav clicks also un-hide the bar directly
+    const setHidden = (next: boolean) => {
+      if (el.classList.contains("is-hidden") !== next) el.classList.toggle("is-hidden", next);
+    };
 
     const update = () => {
       ticking = false;
       const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      el.style.setProperty("--p", max > 0 ? (y / max).toFixed(4) : "0");
-      el.classList.toggle("is-condensed", y > 24);
+      // transform on the bar itself: compositor-only, no style recalc of the nav subtree
+      if (progress) progress.style.transform = `scaleX(${max > 0 ? Math.min(1, y / max).toFixed(4) : 0})`;
+
+      const nextCondensed = y > 24;
+      if (nextCondensed !== condensed) {
+        condensed = nextCondensed;
+        el.classList.toggle("is-condensed", nextCondensed);
+      }
 
       const delta = y - lastY;
       if (Math.abs(delta) < 6) return;
-      if (y < 140 || delta < 0 || openRef.current || performance.now() < pinnedUntil.current) {
-        el.classList.remove("is-hidden");
-      }
-      else el.classList.add("is-hidden");
+      setHidden(!(y < 140 || delta < 0 || openRef.current || performance.now() < pinnedUntil.current));
       lastY = y;
     };
     const onScroll = () => {
@@ -63,7 +82,10 @@ const Navigation = React.memo(() => {
 
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      sizeObserver.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   /* ── scroll spy ── */
@@ -98,7 +120,7 @@ const Navigation = React.memo(() => {
 
   const navigate = useCallback((id: string) => {
     setOpen(false);
-    pinnedUntil.current = performance.now() + 1600;
+    pinnedUntil.current = performance.now() + 1800;
     headerRef.current?.classList.remove("is-hidden");
     scrollToSection(id);
   }, []);

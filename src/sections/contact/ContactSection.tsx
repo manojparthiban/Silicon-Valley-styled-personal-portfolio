@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { m } from "framer-motion";
 import { ArrowUp, ArrowUpRight, Check, Copy, Github, Linkedin, Mail, RotateCw, Send, Twitter } from "lucide-react";
 import { Label, SectionHeader, reveal } from "@/components/common/SectionBits";
+import { smoothScrollTo } from "@/lib/lenis";
 
 type FormValues = { name: string; email: string; message: string };
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -302,7 +303,7 @@ const ContactSection = ({
       <footer className="site-foot">
         <span>© {new Date().getFullYear()} Manoj Parthiban</span>
         <span className="hidden md:inline">Designed and built with React, TypeScript and Framer Motion</span>
-        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="site-foot__top">
+        <button type="button" onClick={() => smoothScrollTo(0)} className="site-foot__top">
           back to top <ArrowUp className="w-3.5 h-3.5" />
         </button>
       </footer>

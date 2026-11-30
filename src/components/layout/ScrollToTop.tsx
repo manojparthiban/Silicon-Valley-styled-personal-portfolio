@@ -1,15 +1,24 @@
 import { ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { m, AnimatePresence } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { smoothScrollTo } from "@/lib/lenis";
 
 export const ScrollToTop = () => {
   const [isVisible, setIsVisible] = useState(false);
+  const visibleRef = useRef(false);
 
   useEffect(() => {
-    // setState bails out when the value is unchanged, so this only re-renders on threshold crossings
-    const toggleVisibility = () => setIsVisible(window.scrollY > 300);
+    // Only touches React when the 300px threshold is actually crossed
+    const toggleVisibility = () => {
+      const next = window.scrollY > 300;
+      if (next !== visibleRef.current) {
+        visibleRef.current = next;
+        setIsVisible(next);
+      }
+    };
 
+    toggleVisibility();
     window.addEventListener("scroll", toggleVisibility, { passive: true });
     return () => window.removeEventListener("scroll", toggleVisibility);
   }, []);
@@ -24,10 +33,11 @@ export const ScrollToTop = () => {
           className="fixed bottom-8 right-8 z-50"
         >
           <Button
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            onClick={() => smoothScrollTo(0)}
+            variant="ghost"
             size="icon"
             aria-label="Scroll to top"
-            className="rounded-full w-11 h-11 bg-card text-foreground border border-border shadow-lg hover:text-primary hover:border-primary/40 hover:bg-card transition-colors"
+            className="glass glass-btn rounded-full w-11 h-11 text-foreground hover:text-primary"
           >
             <ArrowUp className="h-6 w-6" />
           </Button>

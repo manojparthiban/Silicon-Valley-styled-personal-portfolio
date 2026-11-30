@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Navigation from "@/components/layout/Navigation";
 import HeroSection from "@/sections/hero/HeroSection";
 import AboutSection from "@/sections/about/AboutSection";
@@ -7,10 +8,45 @@ import ArtifactsSection from "@/sections/artifacts/ArtifactsSection";
 import BlogSection from "@/sections/blog/BlogSection";
 import ContactSection from "@/sections/contact/ContactSection";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
+import AmbientBackdrop from "@/components/layout/AmbientBackdrop";
+
+const SECTION_IDS = ["hero", "about", "skills", "projects", "artifacts", "blogs", "contact"];
+
+/**
+ * Freezes looping animations in sections that are off screen. CSS loops (orbit
+ * rings, pulses, the hero grid floor) are paused via `data-offscreen`, and SVG
+ * SMIL animations (the journey traveller), which run on the main thread, are
+ * paused through the SVG API. The margin wakes a section just before it scrolls in.
+ */
+const usePauseOffscreen = () => {
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          target.toggleAttribute("data-offscreen", !isIntersecting);
+          target.querySelectorAll("svg").forEach((svg) => {
+            if (typeof svg.pauseAnimations !== "function") return;
+            if (isIntersecting) svg.unpauseAnimations();
+            else svg.pauseAnimations();
+          });
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    SECTION_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, []);
+};
 
 const Home = () => {
+  usePauseOffscreen();
+
   return (
-    <div className="bg-background/50 relative">
+    <div className="relative">
+      <AmbientBackdrop />
       <ScrollToTop />
       <Navigation />
       <div id="hero">

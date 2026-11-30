@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { ArrowUpRight, Download, Github, Linkedin, Mail } from "lucide-react";
 import { RESUME_FILENAME, RESUME_URL } from "@/lib/resume";
+import { lockScroll } from "@/lib/lenis";
 
 interface MobileMenuProps {
   open: boolean;
@@ -34,6 +35,8 @@ const MobileMenu = ({ open, onClose, sections, active, onNavigate }: MobileMenuP
     const root = document.documentElement;
     const prevOverflow = root.style.overflow;
     root.style.overflow = "hidden";
+    // overflow:hidden doesn't stop Lenis's wheel smoothing, so pause it too
+    lockScroll(true);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -44,6 +47,7 @@ const MobileMenu = ({ open, onClose, sections, active, onNavigate }: MobileMenuP
 
     return () => {
       root.style.overflow = prevOverflow;
+      lockScroll(false);
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(focusTimer);
     };

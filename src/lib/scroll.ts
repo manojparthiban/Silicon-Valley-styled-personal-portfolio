@@ -1,3 +1,5 @@
+import { smoothScrollTo } from "@/lib/lenis";
+
 /** Space kept between the floating nav bar and the section heading we land on */
 const GAP = 20;
 
@@ -22,7 +24,7 @@ const layoutTop = (el: HTMLElement) => {
  */
 export function scrollToSection(id: string) {
   if (id === "hero") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    smoothScrollTo(0);
     return;
   }
   const section = document.getElementById(id);
@@ -38,5 +40,5 @@ export function scrollToSection(id: string) {
   const navHeight = bar ? Math.min(bar.offsetHeight, 52) : 0;
 
   const top = layoutTop(target) - navTop - navHeight - GAP;
-  window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  smoothScrollTo(Math.max(0, top));
 }

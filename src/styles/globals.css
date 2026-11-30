@@ -25,6 +25,25 @@
     --input: 34 14% 84%;
     --ring: 224 76% 48%;
     --radius: 1rem;
+
+    /* ── Frosted glass ──
+       fill tints (strong → soft), edge = rim light, line = hairline inside glass,
+       hi = top inset highlight, sheen = diagonal gloss on the pane */
+    --glass-bg-strong: hsl(40 40% 99% / 0.72);
+    --glass-bg: hsl(40 40% 99% / 0.5);
+    --glass-bg-soft: hsl(40 35% 99% / 0.34);
+    /* cards: baked frost (no live blur), a touch denser to stand in for the diffusion */
+    --glass-card: hsl(40 45% 99% / 0.58);
+    --glass-chip: hsl(0 0% 100% / 0.42);
+    --glass-edge: hsl(0 0% 100% / 0.75);
+    --glass-ring: hsl(30 25% 35% / 0.1);
+    --glass-line: hsl(30 20% 35% / 0.12);
+    --glass-hi: hsl(0 0% 100% / 0.9);
+    --glass-sheen: linear-gradient(135deg, hsl(0 0% 100% / 0.5), hsl(0 0% 100% / 0.08) 38%, transparent 60%);
+    --glass-shadow: 0 1px 2px hsl(24 30% 20% / 0.04), 0 22px 48px -30px hsl(224 45% 25% / 0.32);
+    --glass-blur: 22px;
+    --glass-sat: 170%;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 .07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   .dark {
@@ -48,15 +67,190 @@
     --border: 210 40% 15%;
     --input: 210 40% 15%;
     --ring: 210 90% 65%;
+
+    --glass-bg-strong: hsl(212 50% 8% / 0.7);
+    --glass-bg: hsl(212 45% 11% / 0.42);
+    --glass-bg-soft: hsl(212 45% 13% / 0.28);
+    --glass-card: hsl(212 48% 10% / 0.5);
+    --glass-chip: hsl(210 50% 8% / 0.34);
+    --glass-edge: hsl(210 70% 88% / 0.12);
+    --glass-ring: hsl(0 0% 0% / 0.25);
+    --glass-line: hsl(210 60% 85% / 0.09);
+    --glass-hi: hsl(210 80% 92% / 0.09);
+    --glass-sheen: linear-gradient(135deg, hsl(210 90% 90% / 0.07), hsl(210 90% 90% / 0.015) 38%, transparent 60%);
+    --glass-shadow: 0 26px 54px -30px hsl(0 0% 0% / 0.8);
   }
 
   * {
     @apply border-border;
   }
 
+  /* Keep the scrollbar's space reserved, so locking scroll (mobile menu) never
+     reflows the page and shifts every section by the scrollbar's width */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-background text-foreground font-sans;
     min-height: 100vh;
+  }
+
+  /* lighter blur on small screens keeps scrolling smooth on phones */
+  @media (max-width: 640px) {
+    :root { --glass-blur: 14px; }
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   AMBIENT BACKDROP + FROSTED GLASS PRIMITIVES
+   ═══════════════════════════════════════════════ */
+
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+/*
+  The colour fields don't loop on a timer: an always-running animation behind glass
+  forces every frosted pane to be re-blurred on every frame, even when the page is
+  idle. Instead they drift with scroll position (scroll-driven animation, run on the
+  compositor in Chromium), so the background only moves when the page does and costs
+  nothing at rest. Browsers without scroll timelines just show the static fields.
+*/
+.ambient__blob {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.ambient__blob--a {
+  left: -18vmax;
+  top: -20vmax;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(closest-side, hsl(224 80% 62% / 0.34), hsl(224 80% 62% / 0.12) 55%, transparent);
+}
+
+.ambient__blob--b {
+  right: -22vmax;
+  top: 8vh;
+  width: 64vmax;
+  height: 64vmax;
+  background: radial-gradient(closest-side, hsl(190 85% 55% / 0.3), hsl(190 85% 55% / 0.1) 55%, transparent);
+}
+
+.ambient__blob--c {
+  left: 10vw;
+  bottom: -30vmax;
+  width: 66vmax;
+  height: 66vmax;
+  background: radial-gradient(closest-side, hsl(26 95% 72% / 0.32), hsl(26 95% 72% / 0.1) 55%, transparent);
+}
+
+.ambient__blob--d {
+  right: 6vw;
+  bottom: -10vmax;
+  width: 46vmax;
+  height: 46vmax;
+  background: radial-gradient(closest-side, hsl(262 75% 70% / 0.24), hsl(262 75% 70% / 0.08) 55%, transparent);
+}
+
+.dark .ambient__blob--a {
+  background: radial-gradient(closest-side, hsl(214 92% 52% / 0.34), hsl(214 92% 52% / 0.1) 55%, transparent);
+}
+
+.dark .ambient__blob--b {
+  background: radial-gradient(closest-side, hsl(190 90% 45% / 0.22), hsl(190 90% 45% / 0.07) 55%, transparent);
+}
+
+.dark .ambient__blob--c {
+  background: radial-gradient(closest-side, hsl(248 70% 52% / 0.26), hsl(248 70% 52% / 0.08) 55%, transparent);
+}
+
+.dark .ambient__blob--d {
+  background: radial-gradient(closest-side, hsl(168 70% 40% / 0.16), hsl(168 70% 40% / 0.05) 55%, transparent);
+}
+
+@keyframes ambient-a {
+  to { transform: translate3d(22vw, 18vh, 0) scale(1.15); }
+}
+
+@keyframes ambient-b {
+  to { transform: translate3d(-26vw, 30vh, 0) scale(0.9); }
+}
+
+@keyframes ambient-c {
+  to { transform: translate3d(30vw, -24vh, 0) scale(1.1); }
+}
+
+@keyframes ambient-d {
+  to { transform: translate3d(-34vw, -40vh, 0) scale(1.2); }
+}
+
+/* desktop only: on phones the extra layers aren't worth the memory */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+    .ambient__blob {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+    }
+    .ambient__blob--a { animation-name: ambient-a; }
+    .ambient__blob--b { animation-name: ambient-b; }
+    .ambient__blob--c { animation-name: ambient-c; }
+    .ambient__blob--d { animation-name: ambient-d; }
+  }
+}
+
+/* Looping animations stop while their section is off screen (set by Home.tsx) */
+[data-offscreen] *,
+[data-offscreen] *::before,
+[data-offscreen] *::after {
+  animation-play-state: paused !important;
+}
+
+.ambient__grain {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain);
+  opacity: 0.55;
+}
+
+.dark .ambient__grain {
+  opacity: 0.8;
+}
+
+/* Reusable frosted pane: tint + grain + diagonal sheen over a blurred backdrop */
+.glass {
+  background: var(--grain), var(--glass-sheen), var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), var(--glass-shadow);
+}
+
+.glass-btn:hover {
+  background: var(--grain), var(--glass-sheen), var(--glass-bg-strong);
+  border-color: hsl(var(--primary) / 0.4);
+}
+
+/* Users who ask the OS for less transparency get near-solid panes */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg-strong: hsl(40 40% 99% / 0.96);
+    --glass-bg: hsl(40 40% 99% / 0.92);
+    --glass-bg-soft: hsl(40 35% 99% / 0.88);
+  }
+  :root { --glass-card: hsl(40 40% 99% / 0.92); }
+  .dark {
+    --glass-bg-strong: hsl(212 50% 8% / 0.96);
+    --glass-bg: hsl(212 45% 10% / 0.92);
+    --glass-bg-soft: hsl(212 45% 12% / 0.88);
+    --glass-card: hsl(212 45% 10% / 0.92);
   }
 }
 
@@ -112,28 +306,22 @@
   padding: 0 10px 0 12px;
   border-radius: 18px;
   pointer-events: auto;
-  background: hsl(var(--background) / 0.74);
-  backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  border: 1px solid hsl(var(--border) / 0.9);
-  box-shadow: 0 14px 34px -22px hsl(24 30% 20% / 0.4);
+  background: var(--grain), var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), 0 16px 38px -22px hsl(224 45% 25% / 0.38);
   animation: nav-drop 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: height 0.35s ease, background-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .dark .nav__bar {
-  background: hsl(210 50% 5% / 0.7);
-  border-color: hsl(210 40% 16% / 0.9);
-  box-shadow: 0 16px 40px -24px hsl(0 0% 0% / 0.9);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), 0 16px 40px -24px hsl(0 0% 0% / 0.9);
 }
 
 .nav.is-condensed .nav__bar {
   height: 52px;
-  background: hsl(var(--background) / 0.88);
-}
-
-.dark .nav.is-condensed .nav__bar {
-  background: hsl(210 50% 5% / 0.86);
+  background: var(--grain), var(--glass-sheen), var(--glass-bg-strong);
 }
 
 @keyframes nav-drop {
@@ -370,7 +558,9 @@
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: hsl(var(--background) / 0.6);
+  background: hsl(var(--background) / 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   opacity: 0;
   visibility: hidden;
   pointer-events: auto;
@@ -394,9 +584,11 @@
   padding: 18px 18px 20px;
   border-radius: 20px;
   pointer-events: auto;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 30px 60px -30px hsl(24 30% 15% / 0.45);
+  background: var(--grain), var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), 0 30px 60px -30px hsl(24 30% 15% / 0.45);
   transform-origin: 50% 0;
   transform: perspective(1000px) rotateX(-22deg) translateY(-12px) scale(0.98);
   opacity: 0;
@@ -408,9 +600,7 @@
 }
 
 .dark .mnav {
-  background: hsl(210 42% 8%);
-  border-color: hsl(210 40% 16%);
-  box-shadow: 0 30px 60px -30px hsl(0 0% 0% / 0.9);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), 0 30px 60px -30px hsl(0 0% 0% / 0.9);
 }
 
 .mnav.is-open {
@@ -508,7 +698,8 @@
   height: 40px;
   border-radius: 11px;
   color: hsl(var(--foreground) / 0.8);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-edge);
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
@@ -525,10 +716,11 @@
 }
 
 /*
-  Performance note: every section paints an opaque background, so glass cards
-  inside them sit on a flat colour. backdrop-filter there is visually a no-op
-  but costs a GPU blur pass on every scroll frame, so it is only used where
-  something actually shows through (nav, mobile sheet, image overlays).
+  Glass note: sections paint no background of their own, so the fixed
+  .ambient layer (plus each section's grid/dot backdrop) shows through every
+  frosted pane. Cards paint their pane on a ::before layer rather than on the
+  card itself, so the card's preserve-3d children keep their depth on hover.
+  Performance: live backdrop-filter is reserved for small panes (see .bento-card).
 */
 
 /* ═══════════════════════════════════════════════
@@ -536,7 +728,7 @@
    ═══════════════════════════════════════════════ */
 
 .hero {
-  background: hsl(var(--background));
+  background: transparent;
   --hero-line: hsl(var(--foreground) / 0.08);
 }
 
@@ -604,9 +796,12 @@
   font-size: 12px;
   letter-spacing: 0.02em;
   color: hsl(var(--muted-foreground));
-  border: 1px solid var(--hero-line);
+  border: 1px solid var(--glass-edge);
   border-radius: 999px;
-  background: hsl(var(--background) / 0.6);
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi);
 }
 
 .hero-eyebrow__sep {
@@ -756,8 +951,11 @@
 
 .hero-cta--ghost {
   color: hsl(var(--foreground));
-  background: hsl(var(--background) / 0.6);
-  border: 1px solid hsl(var(--foreground) / 0.14);
+  background: var(--grain), var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi), 0 10px 26px -16px hsl(224 45% 25% / 0.35);
 }
 
 .hero-cta--ghost:hover {
@@ -772,8 +970,11 @@
   height: 40px;
   border-radius: 11px;
   color: hsl(var(--foreground) / 0.7);
-  border: 1px solid var(--hero-line);
-  background: hsl(var(--background) / 0.6);
+  border: 1px solid var(--glass-edge);
+  background: var(--glass-sheen), var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi);
   transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
@@ -822,14 +1023,21 @@
   transform-style: preserve-3d;
 }
 
+/* smoked glass: the globe and ambient light glow through, the code stays crisp */
 .hero-editor {
   border-radius: 16px;
-  background: #0b1220;
-  border: 1px solid hsl(210 40% 90% / 0.1);
+  background:
+    var(--grain),
+    linear-gradient(135deg, hsl(210 90% 90% / 0.08), transparent 45%),
+    hsl(222 50% 7% / 0.82);
+  /* re-blurred every frame (the globe behind it spins), so keep the radius modest */
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border: 1px solid hsl(210 60% 90% / 0.14);
   box-shadow:
     0 50px 90px -30px hsl(222 60% 10% / 0.55),
     0 30px 60px -40px hsl(var(--primary) / 0.6),
-    0 0 0 1px hsl(0 0% 100% / 0.03) inset;
+    0 1px 0 hsl(210 80% 95% / 0.1) inset;
   overflow: hidden;
 }
 
@@ -840,7 +1048,7 @@
   height: 40px;
   padding: 0 14px;
   border-bottom: 1px solid hsl(210 40% 90% / 0.07);
-  background: hsl(220 40% 10%);
+  background: hsl(220 40% 12% / 0.55);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11.5px;
   color: hsl(215 20% 62%);
@@ -865,7 +1073,7 @@
   padding: 3px 10px;
   border-radius: 6px;
   color: hsl(210 30% 88%);
-  background: hsl(220 40% 16%);
+  background: hsl(220 40% 20% / 0.6);
 }
 
 .hero-editor__lang {
@@ -958,9 +1166,11 @@
   font-size: 12px;
   font-weight: 600;
   color: hsl(var(--foreground));
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--foreground) / 0.1);
-  box-shadow: 0 18px 36px -16px hsl(222 60% 10% / 0.45);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 36px -16px hsl(222 60% 10% / 0.45);
   white-space: nowrap;
   animation: hero-bob 6s ease-in-out infinite;
 }
@@ -994,9 +1204,11 @@
   gap: 10px;
   padding: 8px 14px 8px 10px;
   border-radius: 12px;
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--primary) / 0.25);
-  box-shadow: 0 18px 36px -16px hsl(222 60% 10% / 0.45);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  border: 1px solid hsl(var(--primary) / 0.3);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 36px -16px hsl(222 60% 10% / 0.45);
   font-family: "Geist", "Inter", system-ui, sans-serif;
   line-height: 1.15;
 }
@@ -1025,8 +1237,10 @@
   gap: 16px;
   height: 34px;
   padding: 0 clamp(16px, 3vw, 40px);
-  border-top: 1px solid var(--hero-line);
-  background: hsl(var(--background) / 0.85);
+  border-top: 1px solid var(--glass-edge);
+  background: var(--grain), var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   color: hsl(var(--muted-foreground));
@@ -1092,7 +1306,7 @@
    ═══════════════════════════════════════════════ */
 
 .about {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 .sec-backdrop {
@@ -1213,39 +1427,49 @@
   opacity: 1;
 }
 
+/* Frosted card. The pane (tint + grain + sheen) lives on ::before at z-index -1.
+   Cards deliberately use *baked* frost, not backdrop-filter: what sits behind them is
+   the ambient field, which is already soft, so a live blur barely changes the look
+   but re-blurs every visible card on every scroll frame (the biggest scroll cost
+   measured). Live blur is kept for small panes over busy content (nav, chips, menus). */
 .bento-card {
+  position: relative;
+  z-index: 0;
   display: block;
   padding: 28px;
   border-radius: 20px;
   color: inherit;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
+  background: transparent;
+  border: 1px solid var(--glass-edge);
   box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.6) inset,
-    0 1px 2px hsl(24 30% 20% / 0.04),
-    0 18px 40px -28px hsl(24 30% 20% / 0.3);
+    0 0 0 1px var(--glass-ring),
+    inset 0 1px 0 var(--glass-hi),
+    var(--glass-shadow);
+}
+
+.bento-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--grain), var(--glass-sheen), var(--glass-card);
 }
 
 .bento-card:hover {
-  border-color: hsl(var(--primary) / 0.3);
+  border-color: hsl(var(--primary) / 0.35);
   box-shadow:
-    0 1px 0 hsl(0 0% 100% / 0.6) inset,
-    0 30px 60px -30px hsl(224 60% 30% / 0.35);
-}
-
-.dark .bento-card {
-  background: linear-gradient(180deg, hsl(210 40% 9.5%), hsl(210 46% 7%));
-  border-color: hsl(210 40% 15%);
-  box-shadow:
-    0 1px 0 hsl(210 60% 80% / 0.05) inset,
-    0 24px 50px -30px hsl(0 0% 0% / 0.7);
+    0 0 0 1px hsl(var(--primary) / 0.08),
+    inset 0 1px 0 var(--glass-hi),
+    0 30px 60px -30px hsl(224 60% 30% / 0.38);
 }
 
 .dark .bento-card:hover {
-  border-color: hsl(var(--primary) / 0.35);
   box-shadow:
-    0 1px 0 hsl(210 60% 80% / 0.06) inset,
-    0 30px 60px -30px hsl(210 90% 40% / 0.35);
+    0 0 0 1px hsl(var(--primary) / 0.1),
+    inset 0 1px 0 var(--glass-hi),
+    0 30px 60px -30px hsl(210 90% 40% / 0.4);
 }
 
 /* ── Bio ──────────────────────────────────── */
@@ -1284,8 +1508,9 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 12px;
   color: hsl(var(--foreground) / 0.85);
-  background: hsl(var(--muted) / 0.55);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
   transition: border-color 0.2s ease, color 0.2s ease;
 }
 
@@ -1414,15 +1639,15 @@
   justify-content: space-between;
   gap: 12px;
   padding: 11px 20px;
-  border-bottom: 1px solid hsl(var(--border));
+  border-bottom: 1px solid var(--glass-line);
   border-radius: 20px 20px 0 0;
-  background: hsl(var(--muted) / 0.45);
+  background: hsl(0 0% 100% / 0.28);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 12px;
 }
 
 .dark .xp__bar {
-  background: hsl(210 50% 5% / 0.55);
+  background: hsl(210 50% 5% / 0.32);
 }
 
 .xp__path {
@@ -1575,13 +1800,10 @@
   font-size: 12px;
   white-space: nowrap;
   color: hsl(var(--muted-foreground));
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.35);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-chip);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
   transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.dark .clients__tab {
-  background: hsl(210 50% 5% / 0.5);
 }
 
 .clients__tab:hover {
@@ -1665,8 +1887,8 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   color: hsl(var(--foreground) / 0.8);
-  background: hsl(var(--muted) / 0.6);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
 }
 
 /* ── Journey ──────────────────────────────── */
@@ -1796,17 +2018,21 @@
   flex-direction: column;
   gap: 14px;
   padding: 22px 24px;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box,
-    linear-gradient(125deg, hsl(var(--primary) / 0.55), hsl(190 85% 50% / 0.35) 45%, hsl(var(--border)) 75%) border-box;
 }
 
-.dark .about-cred {
-  border-color: transparent;
-  background:
-    linear-gradient(180deg, hsl(210 40% 9.5%), hsl(210 46% 7%)) padding-box,
-    linear-gradient(125deg, hsl(var(--primary) / 0.6), hsl(190 85% 55% / 0.35) 45%, hsl(210 40% 15%) 75%) border-box;
+/* gradient rim light drawn as a masked ring, so the glass pane underneath stays see-through */
+.about-cred::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(125deg, hsl(var(--primary) / 0.65), hsl(190 85% 52% / 0.4) 45%, transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
 }
 
 .about-cred__top {
@@ -1821,8 +2047,8 @@
   padding: 6px;
   border-radius: 10px;
   object-fit: contain;
-  background: hsl(var(--muted) / 0.7);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
 }
 
 .about-cred__kind {
@@ -1890,7 +2116,7 @@
    ═══════════════════════════════════════════════ */
 
 .skills {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 .skills-layout {
@@ -1988,7 +2214,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  z-index: 50;
+  /* midpoint of the 0–40 depth range SkillOrbit writes, so front tiles pass over it */
+  z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2020,17 +2247,17 @@
   place-items: center;
   width: 100%;
   height: 100%;
+  /* no backdrop-filter: each item fades with depth (opacity < 1), which cuts the
+     tile off from its backdrop anyway, so a blur here would cost frames for nothing */
   border-radius: 15px;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 10px 24px -14px hsl(24 30% 20% / 0.45);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 24px -14px hsl(24 30% 20% / 0.45);
   transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
 }
 
 .dark .orbit__tile {
-  background: hsl(210 42% 10%);
-  border-color: hsl(210 40% 17%);
-  box-shadow: 0 10px 24px -12px hsl(0 0% 0% / 0.7);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 10px 24px -12px hsl(0 0% 0% / 0.7);
 }
 
 .orbit__item.is-front .orbit__tile,
@@ -2157,12 +2384,9 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  background: hsl(var(--muted) / 0.6);
-  border: 1px solid hsl(var(--border));
-}
-
-.dark .skills-row__tile {
-  background: hsl(210 45% 6% / 0.7);
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
 }
 
 .skills-row__name {
@@ -2187,7 +2411,7 @@
 .artifacts,
 .blogs,
 .contact {
-  background: hsl(var(--background));
+  background: transparent;
 }
 
 /* ── Segmented filter ─────────────────────── */
@@ -2198,13 +2422,12 @@
   overflow-x: auto;
   padding: 4px;
   border-radius: 14px;
-  background: hsl(var(--muted) / 0.6);
-  border: 1px solid hsl(var(--border));
+  background: var(--grain), var(--glass-bg-soft);
+  backdrop-filter: blur(16px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 0 var(--glass-hi);
   scrollbar-width: none;
-}
-
-.dark .seg {
-  background: hsl(210 45% 7%);
 }
 
 .seg__thumb {
@@ -2213,16 +2436,15 @@
   bottom: 4px;
   left: 0;
   border-radius: 10px;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 6px 16px -8px hsl(24 30% 20% / 0.35);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 6px 16px -8px hsl(24 30% 20% / 0.35);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark .seg__thumb {
-  background: hsl(210 40% 13%);
-  border-color: hsl(210 40% 20%);
-  box-shadow: 0 6px 16px -8px hsl(0 0% 0% / 0.6);
+  background: var(--glass-sheen), hsl(210 45% 20% / 0.55);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 6px 16px -8px hsl(0 0% 0% / 0.6);
 }
 
 .seg__btn {
@@ -2315,8 +2537,8 @@
   flex-direction: column;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.5);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-bg-soft);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
 }
 
@@ -2331,12 +2553,12 @@
   gap: 10px;
   height: 28px;
   padding: 0 10px;
-  border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
+  border-bottom: 1px solid var(--glass-line);
+  background: hsl(0 0% 100% / 0.45);
 }
 
 .dark .proj__chrome {
-  background: hsl(210 45% 7%);
+  background: hsl(210 45% 7% / 0.45);
 }
 
 .proj__dots {
@@ -2364,11 +2586,11 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10.5px;
   color: hsl(var(--muted-foreground));
-  background: hsl(var(--muted) / 0.7);
+  background: hsl(var(--muted) / 0.55);
 }
 
 .dark .proj__url {
-  background: hsl(210 40% 11%);
+  background: hsl(210 40% 14% / 0.55);
 }
 
 .proj__shot {
@@ -2477,8 +2699,8 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 10.5px;
   color: hsl(var(--foreground) / 0.8);
-  background: hsl(var(--muted) / 0.6);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
 }
 
 .proj__link {
@@ -2569,8 +2791,8 @@
   flex-direction: column;
   border-radius: 12px;
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.5);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-bg-soft);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
 }
 
@@ -2588,7 +2810,7 @@
   background:
     radial-gradient(90% 80% at 0% 0%, hsl(var(--a, var(--primary)) / 0.18), transparent 60%),
     radial-gradient(70% 70% at 100% 100%, hsl(var(--a, var(--primary)) / 0.1), transparent 60%),
-    hsl(var(--muted) / 0.55);
+    hsl(var(--muted) / 0.3);
 }
 
 .art__stage::before {
@@ -2610,7 +2832,7 @@
   background:
     radial-gradient(90% 80% at 0% 0%, hsl(var(--a, var(--primary)) / 0.24), transparent 60%),
     radial-gradient(70% 70% at 100% 100%, hsl(var(--a, var(--primary)) / 0.12), transparent 60%),
-    hsl(210 45% 6%);
+    hsl(210 45% 6% / 0.45);
 }
 
 /* ── Covers (covers/*.tsx): a tilted panel of the artifact's UI with layers floating above ──
@@ -2644,9 +2866,9 @@
   grid-template-columns: 30% minmax(0, 1fr);
   border-radius: 10px;
   overflow: hidden;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 30px 60px -30px hsl(222 60% 10% / 0.45);
+  background: var(--glass-sheen), hsl(var(--card) / 0.8);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 60px -30px hsl(222 60% 10% / 0.45);
   transform-origin: 0 0;
   transform: rotateX(10deg) rotateY(-14deg) rotateZ(3deg);
 }
@@ -2663,9 +2885,8 @@
 }
 
 .dark .cv-panel {
-  background: hsl(210 40% 9%);
-  border-color: hsl(210 40% 17%);
-  box-shadow: 0 30px 60px -30px hsl(0 0% 0% / 0.8);
+  background: var(--glass-sheen), hsl(210 40% 9% / 0.8);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 30px 60px -30px hsl(0 0% 0% / 0.8);
 }
 
 .cv-side {
@@ -2674,8 +2895,8 @@
   gap: 0.35em;
   min-width: 0;
   padding: 1.2em 0.9em;
-  border-right: 1px solid hsl(var(--border));
-  background: hsl(var(--muted) / 0.35);
+  border-right: 1px solid var(--glass-line);
+  background: hsl(var(--muted) / 0.25);
 }
 
 .cv-main {
@@ -2768,11 +2989,11 @@
   gap: 0.6em;
   padding: 1.1em 1.2em;
   border-radius: 0.9em;
-  background: hsl(var(--card) / 0.92);
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 24px 48px -20px hsl(222 60% 10% / 0.5);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: var(--grain), var(--glass-sheen), hsl(var(--card) / 0.62);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 48px -20px hsl(222 60% 10% / 0.5);
+  backdrop-filter: blur(16px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(16px) saturate(var(--glass-sat));
   transform: translateZ(40px);
 }
 
@@ -2782,9 +3003,8 @@
 }
 
 .dark .cv-float {
-  background: hsl(210 40% 11% / 0.9);
-  border-color: hsl(210 40% 20%);
-  box-shadow: 0 24px 48px -20px hsl(0 0% 0% / 0.8);
+  background: var(--grain), var(--glass-sheen), hsl(210 40% 11% / 0.6);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 24px 48px -20px hsl(0 0% 0% / 0.8);
 }
 
 .cv-chip {
@@ -2796,9 +3016,9 @@
   gap: 0.6em;
   padding: 0.5em 1em 0.5em 0.6em;
   border-radius: 999px;
-  background: hsl(var(--card) / 0.92);
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 14px 30px -16px hsl(222 60% 10% / 0.5);
+  background: var(--glass-sheen), hsl(var(--card) / 0.78);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 14px 30px -16px hsl(222 60% 10% / 0.5);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 0.9em;
   white-space: nowrap;
@@ -2811,8 +3031,7 @@
 }
 
 .dark .cv-chip {
-  background: hsl(210 40% 11% / 0.9);
-  border-color: hsl(210 40% 20%);
+  background: var(--glass-sheen), hsl(210 40% 11% / 0.78);
 }
 
 .cv-pip {
@@ -2906,8 +3125,8 @@
   padding: 0.5em 0.8em;
   margin-bottom: 0.6em;
   border-radius: 0.6em;
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--background));
+  border: 1px solid var(--glass-line);
+  background: var(--glass-chip);
   color: hsl(var(--muted-foreground));
 }
 
@@ -3395,14 +3614,12 @@
   margin-top: 20px;
   padding: 14px 18px;
   border-radius: 16px;
-  border: 1px dashed hsl(var(--border));
-  background: hsl(var(--card) / 0.5);
+  border: 1px dashed hsl(var(--foreground) / 0.18);
+  background: var(--grain), var(--glass-sheen), var(--glass-bg-soft);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: inset 0 1px 0 var(--glass-hi);
   transition: border-color 0.3s ease, background-color 0.3s ease;
-}
-
-.dark .art-next {
-  background: hsl(210 42% 8% / 0.6);
-  border-color: hsl(210 40% 18%);
 }
 
 .art-next:hover {
@@ -3481,20 +3698,17 @@
   position: absolute;
   inset: 8px 0 0 8px;
   border-radius: 20px;
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
+  background: var(--grain), var(--glass-sheen), var(--glass-card);
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
   transform-origin: 50% 100%;
   transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .post__sheet--2 {
   inset: 16px -2px -6px 14px;
-  opacity: 0.6;
-}
-
-.dark .post__sheet {
-  background: hsl(210 42% 8.5%);
-  border-color: hsl(210 40% 14%);
+  background: var(--glass-sheen), var(--glass-bg-soft);
+  border-color: var(--glass-line);
 }
 
 .post-wrap:hover .post__sheet--1 {
@@ -3687,15 +3901,15 @@
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  border-bottom: 1px solid hsl(var(--border));
+  border-bottom: 1px solid var(--glass-line);
   border-radius: 20px 20px 0 0;
-  background: hsl(var(--muted) / 0.45);
+  background: hsl(0 0% 100% / 0.28);
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 12px;
 }
 
 .dark .cform__bar {
-  background: hsl(210 50% 5% / 0.55);
+  background: hsl(210 50% 5% / 0.32);
 }
 
 .cform__file {
@@ -3764,16 +3978,27 @@
   font-family: "Geist", "Inter", system-ui, sans-serif;
   font-size: 15px;
   color: hsl(var(--foreground));
-  background: hsl(var(--background));
-  border: 1px solid hsl(var(--input));
+  background: hsl(0 0% 100% / 0.5);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 2px hsl(24 30% 20% / 0.06);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .dark .cform__field input,
 .dark .cform__field textarea {
-  background: hsl(210 50% 5% / 0.6);
-  border-color: hsl(210 40% 16%);
+  background: hsl(210 50% 5% / 0.38);
+  box-shadow: 0 0 0 1px var(--glass-ring), inset 0 1px 2px hsl(0 0% 0% / 0.25);
+}
+
+.cform__field input:focus,
+.cform__field textarea:focus {
+  background: hsl(0 0% 100% / 0.72);
+}
+
+.dark .cform__field input:focus,
+.dark .cform__field textarea:focus {
+  background: hsl(210 50% 5% / 0.55);
 }
 
 .cform__field textarea {
@@ -3887,8 +4112,19 @@
     radial-gradient(120% 90% at 100% 0%, hsl(var(--primary) / 0.55), transparent 55%),
     radial-gradient(90% 80% at 0% 100%, hsl(190 85% 45% / 0.35), transparent 60%),
     linear-gradient(135deg, hsl(215 45% 12%), hsl(220 50% 7%));
-  border: 1px solid hsl(210 60% 70% / 0.18);
-  box-shadow: 0 30px 60px -30px hsl(222 60% 8% / 0.7);
+  border: 1px solid hsl(210 60% 85% / 0.2);
+  box-shadow:
+    inset 0 1px 0 hsl(210 80% 95% / 0.16),
+    0 30px 60px -30px hsl(222 60% 8% / 0.7);
+}
+
+/* frosted sheen across the business card (kept on a pseudo so backface hiding still works) */
+.flip__face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grain), linear-gradient(135deg, hsl(0 0% 100% / 0.12), hsl(0 0% 100% / 0.02) 40%, transparent 60%);
 }
 
 /* faint grid on the card surface */
@@ -4013,9 +4249,11 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11px;
   color: hsl(var(--foreground));
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
-  box-shadow: 0 8px 20px -10px hsl(222 60% 10% / 0.4);
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  -webkit-backdrop-filter: blur(14px) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 8px 20px -10px hsl(222 60% 10% / 0.4);
 }
 
 .flip__toggle:hover {
@@ -4072,12 +4310,9 @@
   height: 40px;
   border-radius: 11px;
   color: hsl(var(--foreground) / 0.85);
-  background: hsl(var(--muted) / 0.6);
-  border: 1px solid hsl(var(--border));
-}
-
-.dark .contact-link__icon {
-  background: hsl(210 45% 6% / 0.7);
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
 }
 
 .contact-link__text {
@@ -4125,7 +4360,8 @@
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 11.5px;
   color: hsl(var(--foreground) / 0.8);
-  border: 1px solid hsl(var(--border));
+  background: var(--glass-chip);
+  border: 1px solid var(--glass-line);
 }
 
 .contact-link__copy:hover,

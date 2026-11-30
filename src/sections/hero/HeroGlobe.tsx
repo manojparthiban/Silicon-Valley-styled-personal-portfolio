@@ -83,15 +83,35 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
 
     let spin = 0;
     let last = performance.now();
+    let lastDraw = 0;
+    let drawnX = NaN;
+    let drawnY = NaN;
     const p = [0, 0, 0];
+
+    // Points are grouped into a few depth bands and each band is filled as one path:
+    // ~10 alpha changes + fills per frame instead of ~1,000 individual fillRects.
+    const BANDS = 10;
+    const bandX = Array.from({ length: BANDS }, () => new Float32Array(count));
+    const bandY = Array.from({ length: BANDS }, () => new Float32Array(count));
+    const bandS = Array.from({ length: BANDS }, () => new Float32Array(count));
+    const bandN = new Int32Array(BANDS);
+    const RING_BANDS = 6;
+    const ringX = Array.from({ length: RING_BANDS }, () => new Float32Array(RING));
+    const ringY = Array.from({ length: RING_BANDS }, () => new Float32Array(RING));
+    const ringN = new Int32Array(RING_BANDS);
 
     const draw = (now: number) => {
       const dt = Math.min(now - last, 64);
       last = now;
       spin += dt * 0.00011;
+      lastDraw = now;
 
-      const rotY = spin + pointerX.get() * 0.45;
-      const rotX = 0.38 + pointerY.get() * 0.22;
+      const px = pointerX.get();
+      const py = pointerY.get();
+      drawnX = px;
+      drawnY = py;
+      const rotY = spin + px * 0.45;
+      const rotX = 0.38 + py * 0.22;
       const radius = Math.min(width, height) * 0.36;
       const cx = width / 2;
       const cy = height / 2;
@@ -100,21 +120,46 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = color;
 
+      bandN.fill(0);
       for (let i = 0; i < count; i++) {
         project(sphere[i * 3], sphere[i * 3 + 1], sphere[i * 3 + 2], rotY, rotX, p);
         const depth = (p[2] + 1) / 2; // 0 back .. 1 front
+        const b = Math.min(BANDS - 1, (depth * BANDS) | 0);
+        const k = bandN[b]++;
         const size = 0.8 + depth * 1.7;
+        bandX[b][k] = cx + p[0] * radius - size / 2;
+        bandY[b][k] = cy + p[1] * radius - size / 2;
+        bandS[b][k] = size;
+      }
+      for (let b = 0; b < BANDS; b++) {
+        const n = bandN[b];
+        if (!n) continue;
+        const depth = (b + 0.5) / BANDS;
         ctx.globalAlpha = 0.12 + depth * depth * 0.88;
-        ctx.fillRect(cx + p[0] * radius - size / 2, cy + p[1] * radius - size / 2, size, size);
+        ctx.beginPath();
+        const xs = bandX[b], ys = bandY[b], ss = bandS[b];
+        for (let k = 0; k < n; k++) ctx.rect(xs[k], ys[k], ss[k], ss[k]);
+        ctx.fill();
       }
 
       // Orbit ring spins the other way, with one bright "satellite"
       const ringRot = -spin * 1.8;
+      ringN.fill(0);
       for (let i = 0; i < RING; i++) {
         project(ring[i * 3], ring[i * 3 + 1], ring[i * 3 + 2], ringRot, rotX, p);
-        const depth = (p[2] + 1.4) / 2.8;
-        ctx.globalAlpha = 0.06 + depth * 0.45;
-        ctx.fillRect(cx + p[0] * radius - 0.6, cy + p[1] * radius - 0.6, 1.2, 1.2);
+        const depth = Math.max(0, Math.min(0.999, (p[2] + 1.4) / 2.8));
+        const b = (depth * RING_BANDS) | 0;
+        const k = ringN[b]++;
+        ringX[b][k] = cx + p[0] * radius - 0.6;
+        ringY[b][k] = cy + p[1] * radius - 0.6;
+      }
+      for (let b = 0; b < RING_BANDS; b++) {
+        const n = ringN[b];
+        if (!n) continue;
+        ctx.globalAlpha = 0.06 + ((b + 0.5) / RING_BANDS) * 0.45;
+        ctx.beginPath();
+        for (let k = 0; k < n; k++) ctx.rect(ringX[b][k], ringY[b][k], 1.2, 1.2);
+        ctx.fill();
       }
       project(ring[0], ring[1], ring[2], ringRot, rotX, p);
       const sx = cx + p[0] * radius;
@@ -131,8 +176,12 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
 
     let frame = 0;
     let onScreen = true;
+    // The idle spin is ~6°/s, so 30fps is visually identical to 60 and halves the
+    // canvas work (and the re-blur of the glass editor in front of it). While the
+    // cursor is steering the globe it renders every frame so it stays responsive.
     const loop = (now: number) => {
-      draw(now);
+      const steering = Math.abs(pointerX.get() - drawnX) > 0.002 || Math.abs(pointerY.get() - drawnY) > 0.002;
+      if (steering || now - lastDraw >= 32) draw(now);
       frame = requestAnimationFrame(loop);
     };
     const start = () => {
