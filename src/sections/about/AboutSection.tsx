@@ -318,8 +318,44 @@ const Timeline = () => {
 
 /* ── journey map ──────────────────────────────── */
 
+/**
+ * The traveller dot is an HTML element over the SVG, moved along the route by a
+ * Web Animations `transform` animation sampled from the path. That runs on the
+ * compositor. It used to be an SVG <animateMotion> (SMIL), which runs on the main
+ * thread and repainted the page's base layer on every frame, even while idle.
+ */
+const useTraveller = (enabled: boolean) => {
+  const pathRef = useRef<SVGPathElement>(null);
+  const travellerRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const path = pathRef.current;
+    const el = travellerRef.current;
+    if (!enabled || !path || !el || typeof el.animate !== "function") return;
+
+    // The wrapper is exactly the SVG's size, so translate % == viewBox position
+    const length = path.getTotalLength();
+    const steps = 96;
+    const frames = Array.from({ length: steps + 1 }, (_, i) => {
+      const p = path.getPointAtLength((length * i) / steps);
+      return { transform: `translate(${((p.x / 320) * 100).toFixed(3)}%, ${((p.y / 200) * 100).toFixed(3)}%)` };
+    });
+    const animation = el.animate(frames, { duration: 5000, iterations: Infinity, easing: "linear" });
+
+    const observer = new IntersectionObserver(([entry]) => (entry.isIntersecting ? animation.play() : animation.pause()));
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      animation.cancel();
+    };
+  }, [enabled]);
+
+  return { pathRef, travellerRef };
+};
+
 const Journey = () => {
   const reduceMotion = useReducedMotion();
+  const { pathRef, travellerRef } = useTraveller(!reduceMotion);
 
   return (
     <TiltCard className="bento-card about-journey" max={6}>
@@ -327,7 +363,7 @@ const Journey = () => {
       <div className="about-journey__map">
         <div className="about-journey__canvas">
         <svg viewBox="0 0 320 200" className="w-full h-auto overflow-visible" aria-hidden="true">
-          <path d={JOURNEY_PATH} className="about-journey__ghost" />
+          <path ref={pathRef} d={JOURNEY_PATH} className="about-journey__ghost" />
           <m.path
             d={JOURNEY_PATH}
             className="about-journey__line"
@@ -342,12 +378,12 @@ const Journey = () => {
               <circle cx={s.x} cy={s.y} r={i === stops.length - 1 ? 3.6 : 2.8} className="about-journey__stop" />
             </g>
           ))}
-          {!reduceMotion && (
-            <circle r="3" className="about-journey__traveller">
-              <animateMotion dur="5s" repeatCount="indefinite" path={JOURNEY_PATH} keyPoints="0;1" keyTimes="0;1" calcMode="linear" />
-            </circle>
-          )}
         </svg>
+        {!reduceMotion && (
+          <span ref={travellerRef} className="about-journey__traveller" aria-hidden="true">
+            <i />
+          </span>
+        )}
         {stops.map((s, i) => (
           <span
             key={s.city}

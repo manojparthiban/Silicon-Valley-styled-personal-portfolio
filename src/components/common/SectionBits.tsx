@@ -1,14 +1,26 @@
 import React from "react";
 import { m } from "framer-motion";
 
-/** Cards flip up out of the page as they scroll into view */
+export const REVEAL_PERSPECTIVE = 1600;
+
+/**
+ * Cards flip up out of the page as they scroll into view.
+ *
+ * The perspective lives in each element's own transform for the length of the
+ * animation and is dropped when it ends (a perspective of 0 is left out, so the
+ * transform returns to `none`). Grids used to set a permanent CSS `perspective`
+ * instead, and because the tilt cards inside are 3D, that kept every grid as a large
+ * extra GPU layer for the life of the page.
+ */
 export const flipIn = {
-  hidden: { opacity: 0, y: 48, rotateX: 14 },
+  hidden: { opacity: 0, y: 48, rotateX: 14, transformPerspective: REVEAL_PERSPECTIVE },
   visible: {
     opacity: 1,
     y: 0,
     rotateX: 0,
-    transition: { type: "spring", stiffness: 120, damping: 20, mass: 0.9 },
+    transformPerspective: REVEAL_PERSPECTIVE,
+    transition: { type: "spring", stiffness: 120, damping: 20, mass: 0.9, transformPerspective: { duration: 0 } },
+    transitionEnd: { transformPerspective: 0 },
   },
 };
 

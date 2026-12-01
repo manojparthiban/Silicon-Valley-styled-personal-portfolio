@@ -13,10 +13,10 @@ import AmbientBackdrop from "@/components/layout/AmbientBackdrop";
 const SECTION_IDS = ["hero", "about", "skills", "projects", "artifacts", "blogs", "contact"];
 
 /**
- * Freezes looping animations in sections that are off screen. CSS loops (orbit
- * rings, pulses, the hero grid floor) are paused via `data-offscreen`, and SVG
- * SMIL animations (the journey traveller), which run on the main thread, are
- * paused through the SVG API. The margin wakes a section just before it scrolls in.
+ * Freezes looping CSS animations (orbit rings, pulses, chips) in sections that are
+ * off screen via `data-offscreen`. Canvas and JS-driven loops (hero globe and floor,
+ * skill orbit, journey traveller) pause themselves with their own observers. The
+ * margin wakes a section just before it scrolls in.
  */
 const usePauseOffscreen = () => {
   useEffect(() => {
@@ -24,11 +24,6 @@ const usePauseOffscreen = () => {
       (entries) => {
         for (const { target, isIntersecting } of entries) {
           target.toggleAttribute("data-offscreen", !isIntersecting);
-          target.querySelectorAll("svg").forEach((svg) => {
-            if (typeof svg.pauseAnimations !== "function") return;
-            if (isIntersecting) svg.unpauseAnimations();
-            else svg.pauseAnimations();
-          });
         }
       },
       { rootMargin: "200px 0px" },

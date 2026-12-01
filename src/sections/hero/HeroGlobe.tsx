@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { MotionValue } from "framer-motion";
+import { frameSlot, readPrimary } from "@/lib/canvas";
 
 interface HeroGlobeProps {
   /** Smoothed pointer position, -1..1 on each axis */
@@ -10,15 +11,6 @@ interface HeroGlobeProps {
 
 const PERSPECTIVE = 2.6;
 const TAU = Math.PI * 2;
-
-/** Reads the theme's `--primary` ("210 90% 65%") as an `hsl()` string canvas understands. */
-const readPrimary = () => {
-  const [h, s, l] = getComputedStyle(document.documentElement)
-    .getPropertyValue("--primary")
-    .trim()
-    .split(/\s+/);
-  return h ? `hsl(${h}, ${s}, ${l})` : "hsl(212, 90%, 50%)";
-};
 
 /**
  * A rotating 3D point-cloud globe with an orbit ring, drawn with plain canvas 2D
@@ -83,7 +75,7 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
 
     let spin = 0;
     let last = performance.now();
-    let lastDraw = 0;
+    let slot = -1;
     let drawnX = NaN;
     let drawnY = NaN;
     const p = [0, 0, 0];
@@ -104,7 +96,7 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
       const dt = Math.min(now - last, 64);
       last = now;
       spin += dt * 0.00011;
-      lastDraw = now;
+      slot = frameSlot(now);
 
       const px = pointerX.get();
       const py = pointerY.get();
@@ -179,9 +171,10 @@ const HeroGlobe = ({ pointerX, pointerY, className }: HeroGlobeProps) => {
     // The idle spin is ~6°/s, so 30fps is visually identical to 60 and halves the
     // canvas work (and the re-blur of the glass editor in front of it). While the
     // cursor is steering the globe it renders every frame so it stays responsive.
+    // The 30fps slots are shared with the grid floor so both redraw on the same frame.
     const loop = (now: number) => {
       const steering = Math.abs(pointerX.get() - drawnX) > 0.002 || Math.abs(pointerY.get() - drawnY) > 0.002;
-      if (steering || now - lastDraw >= 32) draw(now);
+      if (steering || frameSlot(now) !== slot) draw(now);
       frame = requestAnimationFrame(loop);
     };
     const start = () => {

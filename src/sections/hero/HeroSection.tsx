@@ -9,6 +9,7 @@ import {
 } from "framer-motion";
 import { ArrowRight, Award, Download, Github, Linkedin, Mail } from "lucide-react";
 import HeroGlobe from "@/sections/hero/HeroGlobe";
+import HeroFloor from "@/sections/hero/HeroFloor";
 import { scrollToSection } from "@/lib/scroll";
 import { RESUME_FILENAME, RESUME_URL } from "@/lib/resume";
 
@@ -177,9 +178,7 @@ const HeroSection = React.memo(
         {/* ── Backdrop: perspective grid floor + accent glow ── */}
         <div className="hero-backdrop" aria-hidden="true">
           <div className="hero-glow" />
-          <div className="hero-floor">
-            <div className="hero-floor__plane" />
-          </div>
+          <HeroFloor className="hero-floor" />
         </div>
 
         <div className="relative z-10 flex-1 flex items-center w-full max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pt-28 pb-24 lg:pt-24 lg:pb-20">

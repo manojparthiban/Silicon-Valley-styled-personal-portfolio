@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import ProjectCard, { Project } from "@/sections/projects/ProjectCard";
-import { SectionHeader } from "@/components/common/SectionBits";
+import { REVEAL_PERSPECTIVE, SectionHeader } from "@/components/common/SectionBits";
 
 const projects: Project[] = [
   {
@@ -45,16 +45,25 @@ const grid = {
   exit: {},
 };
 
-// Cards swing in and out around their vertical axis when the filter changes
+// Cards swing in and out around their vertical axis when the filter changes.
+// The perspective is part of each card's own transform (see `flipIn`).
 const card = {
-  hidden: { opacity: 0, rotateY: -32, y: 30 },
+  hidden: { opacity: 0, rotateY: -32, y: 30, transformPerspective: REVEAL_PERSPECTIVE },
   visible: {
     opacity: 1,
     rotateY: 0,
     y: 0,
-    transition: { type: "spring", stiffness: 140, damping: 20 },
+    transformPerspective: REVEAL_PERSPECTIVE,
+    transition: { type: "spring", stiffness: 140, damping: 20, transformPerspective: { duration: 0 } },
+    transitionEnd: { transformPerspective: 0 },
   },
-  exit: { opacity: 0, rotateY: 28, y: -10, transition: { duration: 0.22, ease: "easeIn" } },
+  exit: {
+    opacity: 0,
+    rotateY: 28,
+    y: -10,
+    transformPerspective: REVEAL_PERSPECTIVE,
+    transition: { duration: 0.22, ease: "easeIn", transformPerspective: { duration: 0 } },
+  },
 };
 
 /* ── Segmented filter with a sliding highlight ── */

@@ -33,6 +33,7 @@ const ArtifactCard = React.memo(({ artifact }: { artifact: Artifact }) => {
       className="bento-card art"
       href={url}
       max={5}
+      pointerVars
       style={{ "--a": accent } as React.CSSProperties}
       aria-label={`${title}, opens in a new tab`}
     >

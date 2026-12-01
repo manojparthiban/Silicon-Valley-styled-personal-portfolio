@@ -749,41 +749,13 @@
   background: radial-gradient(closest-side, hsl(var(--primary) / 0.16), hsl(var(--primary) / 0.05) 55%, transparent);
 }
 
+/* Perspective grid floor, drawn on a canvas by HeroFloor.tsx (fade included) */
 .hero-floor {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: 0;
+  width: 100%;
   height: 46%;
-  perspective: 520px;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-  mask-image: linear-gradient(to top, #000 0%, transparent 85%);
-}
-
-.hero-floor__plane {
-  position: absolute;
-  left: -60%;
-  right: -60%;
-  bottom: 0;
-  height: 240%;
-  transform-origin: 50% 100%;
-  transform: rotateX(72deg) translateY(0);
-  background-image:
-    linear-gradient(hsl(var(--primary) / 0.13) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--primary) / 0.13) 1px, transparent 1px);
-  background-size: 64px 64px;
-  animation: hero-floor 4s linear infinite;
-}
-
-.dark .hero-floor__plane {
-  background-image:
-    linear-gradient(hsl(var(--primary) / 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--primary) / 0.16) 1px, transparent 1px);
-}
-
-@keyframes hero-floor {
-  to { transform: rotateX(72deg) translateY(64px); }
 }
 
 /* ── Copy ─────────────────────────────────── */
@@ -814,13 +786,33 @@
   height: 7px;
   border-radius: 50%;
   background: hsl(152 70% 45%);
-  box-shadow: 0 0 0 0 hsl(152 70% 45% / 0.55);
+}
+
+/*
+  "Live" dots radiate a ring. The ring is its own element animating only
+  transform + opacity, so it runs on the compositor. (It used to animate
+  box-shadow, which repainted the whole surrounding card on every frame, forever.)
+*/
+.hero-eyebrow__pulse::after,
+.about-pulse::after,
+.about-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
   animation: hero-pulse 2.4s ease-out infinite;
 }
 
+.hero-eyebrow__pulse::after,
+.about-pulse::after {
+  background: inherit;
+}
+
 @keyframes hero-pulse {
-  0% { box-shadow: 0 0 0 0 hsl(152 70% 45% / 0.55); }
-  70%, 100% { box-shadow: 0 0 0 9px hsl(152 70% 45% / 0); }
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(3.5); opacity: 0; }
 }
 
 .hero-title {
@@ -1024,10 +1016,10 @@
 }
 
 /* smoked glass: the globe and ambient light glow through, the code stays crisp */
+/* no grain bitmap here: the editor sways and tilts in 3D every frame (see .bento-card::before) */
 .hero-editor {
   border-radius: 16px;
   background:
-    var(--grain),
     linear-gradient(135deg, hsl(210 90% 90% / 0.08), transparent 45%),
     hsl(222 50% 7% / 0.82);
   /* re-blurred every frame (the globe behind it spins), so keep the radius modest */
@@ -1378,7 +1370,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  perspective: 1600px;
 }
 
 .about-cell--bio > .tilt,
@@ -1407,24 +1398,51 @@
 }
 
 /* ── Tilt card base (TiltCard.tsx) ────────── */
+
+/*
+  TiltCard writes the tilted transform inline; this is the rest state it eases back to.
+  `will-change: transform` pins the card's raster scale. Without it, every time the
+  0.5s tilt transition settled (i.e. whenever the cursor paused, such as when
+  hovering one line of a card) Chrome re-rasterised the whole card at a new scale,
+  and the text visibly snapped: the "flicker" on large cards like the experience
+  timeline. The cards were already composited (perspective() is a 3D transform), so
+  this costs no extra layers.
+*/
 .tilt {
   position: relative;
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform: perspective(1000px) rotateX(0deg) rotateY(0deg);
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+  will-change: transform;
 }
 
+/* The glare is its own layer that fades in, and the light spot inside it is moved
+   with a transform, so neither the fade nor the cursor tracking repaints the card. */
 .tilt__glare {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.12), transparent 42%);
   transition: opacity 0.35s ease;
+  will-change: opacity;
+}
+
+.tilt__glare-spot {
+  position: absolute;
+  left: -220px;
+  top: -220px;
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(closest-side, hsl(var(--primary) / 0.12), transparent);
 }
 
 .tilt:hover .tilt__glare {
   opacity: 1;
+}
+
+.tilt:hover .tilt__glare-spot {
+  will-change: transform;
 }
 
 /* Frosted card. The pane (tint + grain + sheen) lives on ::before at z-index -1.
@@ -1447,6 +1465,10 @@
     var(--glass-shadow);
 }
 
+/* No grain image on the card pane: any bitmap inside a layer whose 3D transform
+   changes every frame (the cursor tilt) forces those tiles to be re-rasterised every
+   frame, which flickered the whole card. Gradients and text don't. The page-wide
+   grain in .ambient still shows through the translucent pane. */
 .bento-card::before {
   content: "";
   position: absolute;
@@ -1454,7 +1476,7 @@
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: var(--grain), var(--glass-sheen), var(--glass-card);
+  background: var(--glass-sheen), var(--glass-card);
 }
 
 .bento-card:hover {
@@ -1573,12 +1595,12 @@
 }
 
 .about-pulse {
+  position: relative;
   flex-shrink: 0;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: hsl(152 70% 45%);
-  animation: hero-pulse 2.4s ease-out infinite;
 }
 
 /* ── Experience timeline ──────────────────── */
@@ -1588,7 +1610,6 @@
   flex-direction: column;
   gap: 20px;
   padding-left: 30px;
-  perspective: 1400px;
 }
 
 .xp__rail {
@@ -1673,6 +1694,7 @@
 }
 
 .about-live {
+  position: relative;
   color: hsl(152 60% 32%);
   background: hsl(152 60% 45% / 0.12);
   border: 1px solid hsl(152 60% 45% / 0.25);
@@ -1684,7 +1706,16 @@
   height: 6px;
   border-radius: 50%;
   background: currentColor;
-  animation: hero-pulse 2.4s ease-out infinite;
+}
+
+/* ring sits exactly over the ::before dot (left padding, vertically centred) */
+.about-live::after {
+  inset: auto;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
 }
 
 .dark .about-live {
@@ -1932,8 +1963,24 @@
   fill: hsl(var(--primary));
 }
 
+/* Same box as the SVG; useTraveller moves it with a compositor transform animation */
 .about-journey__traveller {
-  fill: hsl(190 85% 55%);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* r = 3 in the 320-wide viewBox */
+.about-journey__traveller i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.875%;
+  aspect-ratio: 1;
+  margin: -0.9375% 0 0 -0.9375%;
+  border-radius: 50%;
+  background: hsl(190 85% 55%);
 }
 
 .about-journey__tag {
@@ -2123,7 +2170,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  perspective: 1600px;
 }
 
 @media (min-width: 1024px) {
@@ -2210,12 +2256,20 @@
   to { transform: rotateY(var(--lean)) rotateX(var(--tilt)) rotateZ(360deg); }
 }
 
+/* Tiles and the core share one 3D context: SkillOrbit gives each tile a real z, and
+   the compositor depth-sorts them (no z-index writes, no repaints while spinning). */
+.orbit__field {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
 .orbit__core {
   position: absolute;
   left: 50%;
   top: 50%;
-  /* midpoint of the 0–40 depth range SkillOrbit writes, so front tiles pass over it */
-  z-index: 20;
+  /* z = 0, the sphere's centre plane, so front tiles pass over it and back ones under */
+  transform: translateZ(0);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2484,7 +2538,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;
-  perspective: 1600px;
 }
 
 @media (min-width: 700px) {
@@ -2748,7 +2801,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
-  perspective: 1600px;
 }
 
 @media (min-width: 1024px) {
@@ -3667,7 +3719,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 28px 24px;
-  perspective: 1600px;
 }
 
 @media (min-width: 768px) {
@@ -3863,7 +3914,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
-  perspective: 1600px;
 }
 
 @media (min-width: 1024px) {

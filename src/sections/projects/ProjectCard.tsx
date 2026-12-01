@@ -34,7 +34,7 @@ const ProjectCard = React.memo(({ project }: { project: Project }) => {
   const showSource = hasLink(githubUrl) && githubUrl !== liveUrl;
 
   return (
-    <TiltCard className="bento-card proj" max={7}>
+    <TiltCard className="bento-card proj" max={7} pointerVars>
       <span className="proj__index" aria-hidden="true">
         {String(id).padStart(2, "0")}
       </span>
